@@ -1,0 +1,15 @@
+.env
+.env.local
+.env.production
+
+# backend
+backend/target/
+
+# frontend
+frontend/node_modules/
+frontend/.next/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
