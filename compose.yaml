@@ -1,0 +1,51 @@
+name: petfree
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: petfree-db
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks: [petfree-net]
+
+  backend:
+    container_name: petfree-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+      APP_CORS_ORIGENES: ${CORS_ORIGENES}
+      APP_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      APP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    restart: unless-stopped
+    networks: [petfree-net]
+
+  frontend:
+    container_name: petfree-frontend
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks: [petfree-net]
+
+volumes:
+  pgdata:
+  maven-cache:
+
+networks:
+  petfree-net:
+    driver: bridge

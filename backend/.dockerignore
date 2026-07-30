@@ -1,0 +1,10 @@
+target/
+*.class
+.idea/
+.vscode/
+.git/
+.gitignore
+.env
+.env.*
+Dockerfile*
+.dockerignore

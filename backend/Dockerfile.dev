@@ -1,0 +1,14 @@
+FROM eclipse-temurin:21-jdk
+
+WORKDIR /app
+
+# Copiar primero lo que cambia poco aprovecha la caché de capas de Docker
+COPY .mvn/ .mvn/
+COPY mvnw pom.xml ./
+RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+
+COPY src/ src/
+
+EXPOSE 8080
+
+CMD ["./mvnw", "spring-boot:run"]

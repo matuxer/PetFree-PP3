@@ -1,0 +1,31 @@
+# Configuración de PRODUCCIÓN.
+# Requiere indicarlo explícitamente:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+
+services:
+  db:
+    # Sin sección ports: la base NO se expone al exterior.
+    restart: always
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Las variables NEXT_PUBLIC_ se incrustan durante el build,
+        # por eso van como args y no como environment.
+        NEXT_PUBLIC_API_URL: ${API_URL_PUBLICA}
+    ports:
+      - "3000:3000"
+    restart: always
