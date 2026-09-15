@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* La interfaz es solo clara: los controles nativos (select, checkbox) no cambian con el modo oscuro del sistema. */
+:root {
+  color-scheme: light;
+}
