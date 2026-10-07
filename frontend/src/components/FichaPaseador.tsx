@@ -1,0 +1,65 @@
+"use client";
+
+import Link from "next/link";
+import { useUsuarioActual } from "@/hooks/useUsuarioActual";
+import { estilos } from "@/lib/estilos";
+import type { Paseador } from "@/lib/tipos";
+import Iniciales from "./Iniciales";
+
+interface Props {
+  paseador: Paseador;
+}
+
+export default function FichaPaseador({ paseador }: Props) {
+  const usuario = useUsuarioActual();
+  const nombreCompleto = `${paseador.nombre} ${paseador.apellido}`;
+
+  const parametrosSolicitud = new URLSearchParams({
+    paseadorId: String(paseador.usuarioId),
+    nombre: paseador.nombre,
+    apellido: paseador.apellido,
+  });
+
+  return (
+    <article className={`${estilos.tarjeta} flex flex-col p-5`}>
+      <div className="flex items-center gap-3">
+        <Iniciales texto={nombreCompleto} />
+        <div className="min-w-0">
+          <h3 className="truncate font-semibold text-zinc-900">{nombreCompleto}</h3>
+          <p className="text-sm text-zinc-500">
+            {paseador.experienciaAnios === 0
+              ? "Sin experiencia previa"
+              : paseador.experienciaAnios === 1
+                ? "1 año de experiencia"
+                : `${paseador.experienciaAnios} años de experiencia`}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-4 line-clamp-3 text-sm text-zinc-700">
+        {paseador.descripcion ?? <span className="text-zinc-400">Sin descripción.</span>}
+      </p>
+
+      <dl className="mt-4 space-y-1.5 text-sm">
+        <div className="flex justify-between gap-2">
+          <dt className="text-zinc-500">Zona</dt>
+          <dd className="font-medium text-zinc-900">{paseador.departamentoOperativoNombre}</dd>
+        </div>
+        {paseador.telefono && (
+          <div className="flex justify-between gap-2">
+            <dt className="text-zinc-500">Teléfono</dt>
+            <dd className="font-medium text-zinc-900">{paseador.telefono}</dd>
+          </div>
+        )}
+      </dl>
+
+      {usuario.rol === "DUENO" && (
+        <div className="mt-auto pt-5">
+          <Link href={`/solicitudes/nueva?${parametrosSolicitud.toString()}`} className={`${estilos.botonPrimario} w-full`}>
+            Solicitar servicio
+          </Link>
+        </div>
+      )}
+    </article>
+  );
+}
