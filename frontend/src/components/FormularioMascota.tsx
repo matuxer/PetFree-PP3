@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { estilos } from "@/lib/estilos";
 import type { CrearMascotaRequest, Especie, Mascota } from "@/lib/tipos";
+import Boton from "@/components/Boton";
 
 const OPCIONES_ESPECIE: { valor: Especie; etiqueta: string }[] = [
   { valor: "PERRO", etiqueta: "Perro" },
@@ -123,20 +124,10 @@ export default function FormularioMascota({ mascota, enviando, onGuardar, onCanc
       </div>
 
       <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
-        <button
-          type="button"
-          onClick={onCancelar}
-          className={estilos.botonSecundario}
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={enviando}
-          className={estilos.botonPrimario}
-        >
+        <Boton variante="secundario" onClick={onCancelar}>Cancelar</Boton>
+        <Boton type="submit" disabled={enviando}>
           {enviando ? "Guardando..." : "Guardar"}
-        </button>
+        </Boton>
       </div>
     </form>
   );
