@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ApiError, crearMascota, actualizarMascota, eliminarMascota, listarMascotas } from "@/lib/api";
-import { estilos } from "@/lib/estilos";
 import type { CrearMascotaRequest, Mascota } from "@/lib/tipos";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import EstadoCarga from "@/components/EstadoCarga";
@@ -116,9 +115,9 @@ export default function MascotasPage() {
         mascotas.length === 0 ? (
           <EstadoVacio mensaje="Todavía no cargaste ninguna mascota.">
             {modo.tipo === "cerrado" && (
-              <button type="button" onClick={() => setModo({ tipo: "crear" })} className={estilos.botonSecundario}>
+              <Boton variante="secundario" onClick={() => setModo({ tipo: "crear" })}>
                 Agregar la primera
-              </button>
+              </Boton>
             )}
           </EstadoVacio>
         ) : (
