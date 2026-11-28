@@ -5,6 +5,7 @@ import { useUsuarioActual } from "@/hooks/useUsuarioActual";
 import { estilos } from "@/lib/estilos";
 import type { Paseador } from "@/lib/tipos";
 import Iniciales from "./Iniciales";
+import { clasesBoton } from "@/components/Boton";
 
 interface Props {
   paseador: Paseador;
@@ -55,7 +56,7 @@ export default function FichaPaseador({ paseador }: Props) {
 
       {usuario.rol === "DUENO" && (
         <div className="mt-auto pt-5">
-          <Link href={`/solicitudes/nueva?${parametrosSolicitud.toString()}`} className={`${estilos.botonPrimario} w-full`}>
+          <Link href={`/solicitudes/nueva?${parametrosSolicitud.toString()}`} className={clasesBoton("primario", "w-full")}>
             Solicitar servicio
           </Link>
         </div>
