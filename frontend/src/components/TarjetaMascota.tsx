@@ -1,6 +1,7 @@
 import { estilos } from "@/lib/estilos";
 import type { Mascota } from "@/lib/tipos";
 import Iniciales from "./Iniciales";
+import Boton from "@/components/Boton";
 
 const NOMBRE_ESPECIE: Record<Mascota["especie"], string> = {
   PERRO: "Perro",
@@ -34,12 +35,12 @@ export default function TarjetaMascota({ mascota, onEditar, onEliminar }: Props)
       )}
 
       <div className="mt-auto flex gap-2 pt-5">
-        <button type="button" onClick={onEditar} className={`${estilos.botonSecundario} flex-1`}>
+        <Boton variante="secundario" onClick={onEditar} className="flex-1">
           Editar
-        </button>
-        <button type="button" onClick={onEliminar} className={`${estilos.botonPeligro} flex-1`}>
+        </Boton>
+        <Boton variante="peligro" onClick={onEliminar} className="flex-1">
           Eliminar
-        </button>
+        </Boton>
       </div>
     </article>
   );
