@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { estilos } from "@/lib/estilos";
 import type { CrearMascotaRequest, Especie, Mascota } from "@/lib/tipos";
 import Boton from "@/components/Boton";
+import Campo from "@/components/Campo";
 
 const OPCIONES_ESPECIE: { valor: Especie; etiqueta: string }[] = [
   { valor: "PERRO", etiqueta: "Perro" },
@@ -45,31 +46,25 @@ export default function FormularioMascota({ mascota, enviando, onGuardar, onCanc
         {mascota ? "Editar mascota" : "Nueva mascota"}
       </h3>
 
-      <div>
-        <label htmlFor="nombre" className={estilos.etiqueta}>
-          Nombre
-        </label>
+      <Campo id="nombre" etiqueta="Nombre">
         <input
-          id="nombre"
-          type="text"
-          required
-          maxLength={80}
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          className={estilos.campo}
+        id="nombre"
+        type="text"
+        required
+        maxLength={80}
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        className={estilos.campo}
         />
-      </div>
+        </Campo>
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="especie" className={estilos.etiqueta}>
-            Especie
-          </label>
+        <Campo id="especie" etiqueta="Especie">
           <select
-            id="especie"
-            value={especie}
-            onChange={(e) => setEspecie(e.target.value as Especie)}
-            className={estilos.campo}
+          id="especie"
+          value={especie}
+          onChange={(e) => setEspecie(e.target.value as Especie)}
+          className={estilos.campo}
           >
             {OPCIONES_ESPECIE.map((opcion) => (
               <option key={opcion.valor} value={opcion.valor}>
@@ -77,12 +72,9 @@ export default function FormularioMascota({ mascota, enviando, onGuardar, onCanc
               </option>
             ))}
           </select>
-        </div>
+        </Campo>
 
-        <div>
-          <label htmlFor="edad" className={estilos.etiqueta}>
-            Edad en años <span className="font-normal text-zinc-400">(opcional)</span>
-          </label>
+        <Campo id="edad" etiqueta="Edad en años" opcional>
           <input
             id="edad"
             type="number"
@@ -91,7 +83,7 @@ export default function FormularioMascota({ mascota, enviando, onGuardar, onCanc
             onChange={(e) => setEdadAnios(e.target.value)}
             className={estilos.campo}
           />
-        </div>
+        </Campo>
       </div>
 
       <div>
@@ -108,10 +100,7 @@ export default function FormularioMascota({ mascota, enviando, onGuardar, onCanc
         />
       </div>
 
-      <div>
-        <label htmlFor="observaciones" className={estilos.etiqueta}>
-          Observaciones <span className="font-normal text-zinc-400">(opcional)</span>
-        </label>
+      <Campo id="observaciones" etiqueta="Observaciones" opcional>
         <textarea
           id="observaciones"
           maxLength={1000}
@@ -121,7 +110,7 @@ export default function FormularioMascota({ mascota, enviando, onGuardar, onCanc
           onChange={(e) => setObservaciones(e.target.value)}
           className={estilos.campo}
         />
-      </div>
+      </Campo>
 
       <div className="flex justify-end gap-2 border-t border-zinc-100 pt-4">
         <Boton variante="secundario" onClick={onCancelar}>Cancelar</Boton>
