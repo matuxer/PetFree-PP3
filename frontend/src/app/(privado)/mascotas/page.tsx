@@ -10,6 +10,7 @@ import EstadoError from "@/components/EstadoError";
 import EstadoVacio from "@/components/EstadoVacio";
 import TarjetaMascota from "@/components/TarjetaMascota";
 import FormularioMascota from "@/components/FormularioMascota";
+import Boton from "@/components/Boton";
 
 type ModoFormulario = { tipo: "cerrado" } | { tipo: "crear" } | { tipo: "editar"; mascota: Mascota };
 
@@ -85,9 +86,7 @@ export default function MascotasPage() {
     <div className="space-y-6">
       <EncabezadoPagina titulo="Mis mascotas" descripcion="Las mascotas que podés anotar en un servicio.">
         {modo.tipo === "cerrado" && (
-          <button type="button" onClick={() => setModo({ tipo: "crear" })} className={estilos.botonPrimario}>
-            Agregar mascota
-          </button>
+          <Boton onClick={() => setModo({ tipo: "crear" })}>Agregar mascota</Boton>
         )}
       </EncabezadoPagina>
 
