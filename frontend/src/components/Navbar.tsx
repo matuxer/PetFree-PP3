@@ -22,6 +22,7 @@ export default function Navbar({ usuario, onCerrarSesion }: Props) {
   const enlaces = [
     { href: "/paseadores", etiqueta: "Paseadores" },
     ...(usuario.rol === "DUENO" ? [{ href: "/mascotas", etiqueta: "Mis mascotas" }] : []),
+    ...(usuario.rol === "PASEADOR" ? [{ href: "/disponibilidad", etiqueta: "Mi disponibilidad" }] : []),
     ...(usuario.rol !== "ADMIN" ? [{ href: "/solicitudes", etiqueta: "Solicitudes" }] : []),
   ];
 

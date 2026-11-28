@@ -18,6 +18,7 @@ URL base (desde el navegador): `http://localhost:8080/api`
 - [Módulo 5 — Paseadores](#módulo-5--paseadores) — `GET` listar (filtro RF1) · `GET` por id · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
 - [Módulo 6 — Mascotas](#módulo-6--mascotas) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE` (solo `DUENO`, solo propias)
 - [Módulo 7 — Solicitudes de servicio](#módulo-7--solicitudes-de-servicio) — `GET` todas (`ADMIN`) · `POST` crear · `GET` mías/recibidas/por id · `PUT` (dueño, solo pendiente) · `DELETE` (`ADMIN`) · `POST` aceptar/rechazar/confirmar/cancelar (Sprint 2)
+- [Módulo 8 — Disponibilidad y calendario](#módulo-8--disponibilidad-y-calendario) — `GET` franjas · `GET` días disponibles · `GET` horarios libres · `PUT` cargar franjas (`PASEADOR`)
 
 | Módulo | Método | Ruta | Descripción |
 |---|---|---|---|
@@ -60,6 +61,10 @@ URL base (desde el navegador): `http://localhost:8080/api`
 | Solicitudes | POST | `/api/solicitudes/{id}/rechazar` | Rechazar (`PASEADOR` destinatario) |
 | Solicitudes | POST | `/api/solicitudes/{id}/confirmar` | Confirmar (`DUENO`) |
 | Solicitudes | POST | `/api/solicitudes/{id}/cancelar` | Cancelar (dueño o paseador involucrados) |
+| Disponibilidad | GET | `/api/paseadores/{paseadorId}/disponibilidad` | Franjas semanales del paseador |
+| Disponibilidad | GET | `/api/paseadores/{paseadorId}/dias-disponibles` | Días del mes con horarios libres (calendario) |
+| Disponibilidad | GET | `/api/paseadores/{paseadorId}/horarios-libres` | Horas de inicio libres de un día |
+| Disponibilidad | PUT | `/api/paseadores/me/disponibilidad` | Reemplazar las franjas propias (`PASEADOR`) |
 
 ---
 
@@ -996,9 +1001,10 @@ Núcleo del Sprint 2: el pedido de un dueño hacia un paseador puntual, con dobl
 | `estado` | string | Ver máquina de estados más abajo |
 | `duracionHoras` | number \| null | Solo si el tipo de servicio `requiereDuracion`. Máximo 2 (RN1) |
 | `direccion` | string \| null | Solo si el tipo de servicio `requiereDireccion` (RN4) |
+| `fechaHoraInicio` | string \| null | Turno elegido, hora local de Mendoza sin zona (`2026-12-03T10:00:00`). `null` solo en solicitudes creadas antes del calendario |
 | `createdAt` | string | Fecha de creación (ISO 8601) |
 
-> No existe `fechaServicio`: el pedido es para atender lo antes posible, no se agenda para una fecha futura. Tampoco existe `motivo`/`motivoCancelacion`: rechazar y cancelar no llevan cuerpo.
+> El turno se elige entre los horarios libres del paseador (ver [Módulo 8](#módulo-8--disponibilidad-y-calendario)). No existe `motivo`/`motivoCancelacion`: rechazar y cancelar no llevan cuerpo.
 
 ## Máquina de estados
 
@@ -1029,19 +1035,20 @@ Requiere token de `DUENO`.
 | `tipoServicioId` | number | sí | |
 | `duracionHoras` | number | según el tipo | Obligatoria si `tipoServicio.requiereDuracion`. Mayor a 0 y hasta 2 (RN1) |
 | `direccion` | string | según el tipo | Obligatoria si `tipoServicio.requiereDireccion` (RN4). Máx. 200 caracteres |
+| `fechaHoraInicio` | string | sí | `"2026-12-03T10:00"`, hora local de Mendoza, **sin `Z`**. Tiene que ser futura y dentro de los próximos 60 días, no caer domingo ni feriado, entrar completa en una franja del paseador, y el paseador no puede tener otra solicitud ese día (ver [Módulo 8](#módulo-8--disponibilidad-y-calendario)) |
 
 **Ejemplo de uso (Paseo)**
 ```bash
 curl -X POST http://localhost:8080/api/solicitudes \
   -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
-  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 1, "duracionHoras": 1.5 }'
+  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 1, "duracionHoras": 1.5, "fechaHoraInicio": "2026-12-03T10:00" }'
 ```
 
 **Ejemplo de uso (Peluquería/Veterinaria)**
 ```bash
 curl -X POST http://localhost:8080/api/solicitudes \
   -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
-  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 2, "direccion": "San Martín 123" }'
+  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 2, "direccion": "San Martín 123", "fechaHoraInicio": "2026-12-03T15:00" }'
 ```
 
 **201 Created**
@@ -1060,6 +1067,7 @@ curl -X POST http://localhost:8080/api/solicitudes \
   "estado": "PENDIENTE_PASEADOR",
   "duracionHoras": 1.5,
   "direccion": null,
+  "fechaHoraInicio": "2026-12-03T10:00:00",
   "createdAt": "2026-09-28T22:33:55.266976"
 }
 ```
@@ -1068,7 +1076,14 @@ curl -X POST http://localhost:8080/api/solicitudes \
 
 | HTTP | Caso | Respuesta |
 |---|---|---|
-| 400 `VALIDACION` | Falta `paseadorId`, `mascotaId` o `tipoServicioId`, o `duracionHoras` ≤ 0 | Mensaje del campo correspondiente |
+| 400 `VALIDACION` | Falta `paseadorId`, `mascotaId`, `tipoServicioId` o `fechaHoraInicio`, o `duracionHoras` ≤ 0 | Mensaje del campo correspondiente |
+| 400 `REGLA_NEGOCIO` | La fecha y hora ya pasaron | `El horario elegido ya pasó` |
+| 400 `REGLA_NEGOCIO` | La fecha está a más de 60 días | `Solo se pueden pedir turnos dentro de los próximos 60 días` |
+| 400 `REGLA_NEGOCIO` | El paseador tiene `disponible = false` | `El paseador no está disponible en este momento` |
+| 400 `REGLA_NEGOCIO` | La fecha es domingo | `No se atiende los domingos` |
+| 400 `REGLA_NEGOCIO` | La fecha es feriado o día no laborable | `No se atiende ese día: Navidad` |
+| 400 `REGLA_NEGOCIO` | El paseador ya tiene una solicitud ese día (en cualquier estado menos cancelada) | `El paseador ya tiene una solicitud ese día` |
+| 400 `REGLA_NEGOCIO` | El turno no entra completo en una franja del paseador ese día | `El paseador no atiende en ese día y horario` |
 | 400 `REGLA_NEGOCIO` | El `paseadorId` no corresponde a un usuario `PASEADOR` activo | `El usuario indicado no es un paseador activo` |
 | 400 `REGLA_NEGOCIO` | Falta `duracionHoras` en un tipo que la requiere | `La duración es obligatoria para este tipo de servicio` |
 | 400 `REGLA_NEGOCIO` | `duracionHoras` mayor a 2 (RN1) | `La duración del paseo no puede superar las 2 horas` |
@@ -1140,6 +1155,7 @@ curl -X PUT http://localhost:8080/api/solicitudes/3 \
 |---|---|---|
 | 400 `REGLA_NEGOCIO` | La solicitud ya no está pendiente | `Solo se puede modificar una solicitud pendiente de aceptación` |
 | 400 `REGLA_NEGOCIO` | Duración o dirección inválidas | Los mismos mensajes que al crear |
+| 400 `REGLA_NEGOCIO` | La nueva duración hace que el turno ya no entre en la franja (solo si la solicitud tiene `fechaHoraInicio`) | Los mismos mensajes de turno que al crear |
 | 403 `ACCESO_DENEGADO` | La solicitud es de otro dueño | `La solicitud no pertenece al usuario autenticado` |
 | 404 `RECURSO_NO_ENCONTRADO` | El `id` no existe | `No existe una solicitud con id 99` |
 
@@ -1159,6 +1175,8 @@ Requiere token de `PASEADOR`, y debe ser el paseador destinatario. Cuerpo vacío
 
 | HTTP | Caso | Respuesta |
 |---|---|---|
+| 400 `REGLA_NEGOCIO` | El paseador ya tiene otro paseo aceptado ese día (dos dueños pidieron el mismo día casi al mismo tiempo y ya aceptó el otro) | `Ya tenés un paseo aceptado ese día` |
+| 400 `REGLA_NEGOCIO` | El horario de la solicitud ya pasó (conviene rechazarla) | `El horario de esta solicitud ya pasó` |
 | 403 `ACCESO_DENEGADO` | La solicitud no fue dirigida a este paseador | `La solicitud no está dirigida al paseador autenticado` |
 | 409 `TRANSICION_INVALIDA` | El estado actual no es `PENDIENTE_PASEADOR` | `No se puede aceptar una solicitud en estado X` |
 
@@ -1194,6 +1212,164 @@ Requiere token, sin rol fijo: puede llamarlo el dueño o el paseador, pero con u
 | 403 `ACCESO_DENEGADO` | El paseador intenta cancelar en `PENDIENTE_PASEADOR` | `Solo el dueño puede cancelar una solicitud pendiente de aceptación` |
 | 403 `ACCESO_DENEGADO` | El usuario no es el dueño ni el paseador de la solicitud | `No tiene permiso para operar sobre esta solicitud` |
 | 409 `TRANSICION_INVALIDA` | El estado no es `PENDIENTE_PASEADOR` ni `ACEPTADO_PASEADOR` | `No se puede cancelar una solicitud en estado X` |
+
+---
+
+# Módulo 8 — Disponibilidad y calendario
+
+El paseador carga sus horarios **semanales** (se repiten todas las semanas: "lunes de 09:00 a 13:00") y el dueño, al pedir un servicio, elige un día y un horario libre. Los turnos se ofrecen **cada 30 minutos** y todo el cálculo se hace en el backend, para que la regla viva en un solo lugar.
+
+- Las horas son **hora local de Mendoza**, sin zona horaria: `"2026-12-03T10:00"`. El backend valida "¿ya pasó?" con el reloj de Mendoza (los contenedores corren en UTC).
+- **Ojo con el id:** en estas rutas `{paseadorId}` es el id del **usuario** paseador (el `usuarioId` de [Módulo 5](#módulo-5--paseadores)), el mismo que usan las solicitudes. No es el id del perfil.
+- Los `GET` exigen token de cualquier rol. El `PUT` es solo para `PASEADOR` y siempre opera sobre las franjas propias.
+
+## Reglas del calendario
+
+**Ventana de reserva: 60 días.** Solo se puede pedir turno de hoy a hoy + 60 días, ambos incluidos. Los días fuera de esa ventana no aparecen como disponibles ni como bloqueados. La ventana se mueve cada día.
+
+**Días bloqueados** (no se puede pedir turno, aunque el paseador tenga una franja ese día):
+
+| Tipo | Cuándo | Motivo que se muestra |
+|---|---|---|
+| `DOMINGO` | Todos los domingos | `Domingo` |
+| `FERIADO` | Feriados nacionales, días no laborables y el feriado provincial de Mendoza | El nombre del feriado, por ejemplo `Navidad` |
+| `OCUPADO` | El paseador ya tiene una solicitud ese día | `Paseador ocupado` |
+
+- **Feriados.** Los fijos y los trasladables (Ley 27.399) se **calculan** para cualquier año, igual que Carnaval, Jueves Santo y Viernes Santo. Se incluye el 25 de julio, feriado provincial de Mendoza (Ley 4.081). Lo único que se carga a mano son los **días no laborables con fines turísticos** ("puentes"): los fija el Poder Ejecutivo por resolución cada año y no se pueden deducir. Están en `PUENTES_TURISTICOS`, dentro de `Feriados.java`. **2026** está cargado. **2027 todavía no fue decretado**: cuando se publique la resolución hay que agregar sus fechas ahí.
+- **Un día, una solicitud.** Un paseador no puede tener dos solicitudes el mismo día. Cuentan las solicitudes en estado `PENDIENTE_PASEADOR`, `ACEPTADO_PASEADOR`, `CONFIRMADO_DUENO`, `EN_CURSO` y `FINALIZADO`. Las `CANCELADO` (rechazadas o canceladas) **no** bloquean el día, así que si el paseador rechaza una solicitud, el día vuelve a estar libre.
+- Como una solicitud pendiente ya bloquea el día, el segundo dueño ya no puede pedir ese día mientras el paseador no responda. Al aceptar se vuelve a controlar igual (ver abajo), por si dos pedidos entraron casi al mismo tiempo.
+
+**Objeto `Franja`**
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | number | Identificador |
+| `diaSemana` | number | `1` = lunes ... `6` = sábado. El `7` (domingo) no se admite |
+| `horaDesde` | string | `"HH:mm"` |
+| `horaHasta` | string | `"HH:mm"`. Siempre mayor que `horaDesde` |
+
+**Reglas de las franjas:** `horaDesde` < `horaHasta`; no puede haber franjas superpuestas el mismo día (dos franjas que solo se tocan, como 09:00-13:00 y 13:00-14:00, sí se aceptan); no se pueden cargar franjas los domingos; máximo 50 franjas. Los segundos se descartan.
+
+**Reglas del turno** (se aplican al crear una solicitud y al modificar su duración):
+
+- Tiene que ser futuro y estar dentro de los próximos 60 días.
+- No puede caer domingo ni feriado.
+- El paseador tiene que estar `disponible` (flag del perfil) y no tener otra solicitud ese día.
+- Tiene que entrar **completo** dentro de una franja de ese día de la semana.
+- Los servicios sin duración (peluquería, veterinaria) ocupan 1 hora.
+
+**Al aceptar** (`POST /api/solicitudes/{id}/aceptar`) se vuelve a controlar que el horario no haya pasado y que el paseador no tenga **otro paseo ya aceptado** (`ACEPTADO_PASEADOR`, `CONFIRMADO_DUENO`, `EN_CURSO` o `FINALIZADO`) ese día. Otra solicitud todavía pendiente no impide aceptar.
+
+## GET — Consultas
+
+### GET `/api/paseadores/{paseadorId}/disponibilidad` — Franjas del paseador
+
+Devuelve las franjas ordenadas por día y hora.
+
+```bash
+curl http://localhost:8080/api/paseadores/2/disponibilidad -H "Authorization: Bearer $TOKEN"
+```
+
+**200 OK**
+```json
+[
+  { "id": 1, "diaSemana": 1, "horaDesde": "09:00", "horaHasta": "13:00" },
+  { "id": 2, "diaSemana": 4, "horaDesde": "15:00", "horaHasta": "19:00" }
+]
+```
+
+**Errores:** `404 RECURSO_NO_ENCONTRADO` si el id no es de un paseador activo.
+
+### GET `/api/paseadores/{paseadorId}/dias-disponibles` — Un mes del calendario
+
+Alimenta el calendario del dueño. Devuelve los días del mes con **al menos un horario libre** para la duración pedida, los días **bloqueados** con su motivo y hasta cuándo se puede reservar. Si el paseador tiene `disponible = false`, `disponibles` y `bloqueados` vienen vacíos.
+
+| Parámetro | Obligatorio | Descripción |
+|---|---|---|
+| `mes` | sí | `AAAA-MM`, por ejemplo `2026-12` |
+| `duracion` | no | Horas del turno. Por defecto `1`. Mayor a 0 y hasta 2 |
+
+```bash
+curl "http://localhost:8080/api/paseadores/2/dias-disponibles?mes=2026-12&duracion=1" -H "Authorization: Bearer $TOKEN"
+```
+
+**200 OK**
+```json
+{
+  "reservaDesde": "2026-11-28",
+  "reservaHasta": "2027-01-27",
+  "disponibles": ["2026-12-02", "2026-12-09", "2026-12-14"],
+  "bloqueados": [
+    { "fecha": "2026-12-03", "tipo": "OCUPADO", "motivo": "Paseador ocupado" },
+    { "fecha": "2026-12-06", "tipo": "DOMINGO", "motivo": "Domingo" },
+    { "fecha": "2026-12-08", "tipo": "FERIADO", "motivo": "Inmaculada Concepción de María" }
+  ]
+}
+```
+
+Los días anteriores a `reservaDesde` y posteriores a `reservaHasta` no aparecen en ninguna de las dos listas. Un día que no está en ninguna lista es un día en que el paseador simplemente no atiende (sin franja) o ya no le quedan horarios libres.
+
+### GET `/api/paseadores/{paseadorId}/horarios-libres` — Horarios libres de un día
+
+Devuelve las horas de inicio posibles ese día, cada 30 minutos. Descarta los horarios que ya pasaron (si la fecha es hoy). Devuelve la lista vacía si el día está bloqueado, fuera de la ventana de 60 días o el paseador no está disponible.
+
+| Parámetro | Obligatorio | Descripción |
+|---|---|---|
+| `fecha` | sí | `AAAA-MM-DD`, por ejemplo `2026-12-03` |
+| `duracion` | no | Horas del turno. Por defecto `1`. Mayor a 0 y hasta 2 |
+
+```bash
+curl "http://localhost:8080/api/paseadores/2/horarios-libres?fecha=2026-12-09&duracion=1.5" -H "Authorization: Bearer $TOKEN"
+```
+
+**200 OK**
+```json
+["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]
+```
+
+**Errores (los dos `GET` de consulta)**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta `mes` / `fecha`, o el valor tiene formato inválido | `Falta el parámetro obligatorio 'fecha'` / `El parámetro 'fecha' tiene un valor inválido` |
+| 400 `REGLA_NEGOCIO` | `duracion` ≤ 0 o mayor a 2 | `La duración debe ser mayor a 0 y de hasta 2 horas` |
+| 404 `RECURSO_NO_ENCONTRADO` | El id no es de un paseador activo | `No existe un paseador con id 99` |
+
+## PUT — Cargar la disponibilidad
+
+### PUT `/api/paseadores/me/disponibilidad` — Reemplazar las franjas propias
+
+Requiere token de `PASEADOR`. **Reemplaza todas** las franjas del paseador autenticado por la lista que se envía (una lista vacía las borra todas). Devuelve las franjas guardadas, ordenadas.
+
+**Opciones (body JSON)**
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `franjas` | array | sí | Hasta 50 elementos. Puede ir vacío |
+| `franjas[].diaSemana` | number | sí | Entre 1 (lunes) y 6 (sábado) |
+| `franjas[].horaDesde` | string | sí | `"HH:mm"` |
+| `franjas[].horaHasta` | string | sí | `"HH:mm"`. Mayor que `horaDesde` |
+
+```bash
+curl -X PUT http://localhost:8080/api/paseadores/me/disponibilidad \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{ "franjas": [
+        { "diaSemana": 1, "horaDesde": "09:00", "horaHasta": "13:00" },
+        { "diaSemana": 4, "horaDesde": "15:00", "horaHasta": "19:00" }
+      ] }'
+```
+
+**200 OK:** la lista de `Franja` guardadas.
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta `franjas`, `diaSemana` fuera de 1-7, falta una hora o tiene formato inválido, más de 50 franjas | Mensaje del campo correspondiente |
+| 400 `REGLA_NEGOCIO` | `diaSemana` = 7 (domingo) | `Los domingos no se atiende: no se pueden cargar franjas ese día` |
+| 400 `REGLA_NEGOCIO` | `horaDesde` no es anterior a `horaHasta` | `El lunes: la hora de inicio tiene que ser anterior a la hora de fin` |
+| 400 `REGLA_NEGOCIO` | Dos franjas se superponen el mismo día | `Hay franjas superpuestas el martes` |
+| 403 `ACCESO_DENEGADO` | El token no es de un `PASEADOR` | `No tiene permiso para realizar esta acción` |
 
 ---
 

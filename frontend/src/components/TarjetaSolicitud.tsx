@@ -1,5 +1,5 @@
 import { estilos } from "@/lib/estilos";
-import { formatearDuracion, formatearFecha } from "@/lib/formato";
+import { formatearDuracion, formatearFecha, formatearTurno } from "@/lib/formato";
 import type { Rol, Solicitud } from "@/lib/tipos";
 import EstadoSolicitudBadge from "./EstadoSolicitudBadge";
 import PasosSolicitud from "./PasosSolicitud";
@@ -65,6 +65,12 @@ export default function TarjetaSolicitud({ solicitud, rol, actuando, onAccion }:
             <div className="flex justify-between gap-3">
               <dt className="shrink-0 text-zinc-500">Dirección</dt>
               <dd className="text-right font-medium text-zinc-900">{solicitud.direccion}</dd>
+            </div>
+          )}
+          {solicitud.fechaHoraInicio && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-zinc-500">Turno</dt>
+              <dd className="text-right font-medium text-zinc-900">{formatearTurno(solicitud.fechaHoraInicio)} h</dd>
             </div>
           )}
           <div className="flex justify-between gap-3">

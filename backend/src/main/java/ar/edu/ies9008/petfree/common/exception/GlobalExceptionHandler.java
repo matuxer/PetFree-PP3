@@ -9,8 +9,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -61,6 +63,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> manejarCuerpoInvalido(HttpMessageNotReadableException ex) {
         return responder(HttpStatus.BAD_REQUEST, "VALIDACION",
                 "El cuerpo de la petición falta, está mal formado o tiene un valor inválido");
+    }
+
+    // Parámetros de la URL (?fecha=...&duracion=...) faltantes o con formato inválido.
+    // Sin estos dos métodos caerían en el handler genérico y devolverían 500.
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> manejarParametroFaltante(MissingServletRequestParameterException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "VALIDACION",
+                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> manejarParametroInvalido(MethodArgumentTypeMismatchException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "VALIDACION",
+                "El parámetro '" + ex.getName() + "' tiene un valor inválido");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

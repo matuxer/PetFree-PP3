@@ -4,6 +4,7 @@ import ar.edu.ies9008.petfree.common.exception.AccesoDenegadoException;
 import ar.edu.ies9008.petfree.common.exception.RecursoNoEncontradoException;
 import ar.edu.ies9008.petfree.common.exception.ReglaNegocioException;
 import ar.edu.ies9008.petfree.common.exception.TransicionInvalidaException;
+import ar.edu.ies9008.petfree.disponibilidad.DisponibilidadService;
 import ar.edu.ies9008.petfree.mascota.Mascota;
 import ar.edu.ies9008.petfree.mascota.MascotaRepository;
 import ar.edu.ies9008.petfree.tiposervicio.TipoServicio;
@@ -28,13 +29,16 @@ public class SolicitudService {
     private final UsuarioRepository usuarioRepository;
     private final MascotaRepository mascotaRepository;
     private final TipoServicioRepository tipoServicioRepository;
+    private final DisponibilidadService disponibilidadService;
 
     public SolicitudService(SolicitudServicioRepository solicitudRepository, UsuarioRepository usuarioRepository,
-                            MascotaRepository mascotaRepository, TipoServicioRepository tipoServicioRepository) {
+                            MascotaRepository mascotaRepository, TipoServicioRepository tipoServicioRepository,
+                            DisponibilidadService disponibilidadService) {
         this.solicitudRepository = solicitudRepository;
         this.usuarioRepository = usuarioRepository;
         this.mascotaRepository = mascotaRepository;
         this.tipoServicioRepository = tipoServicioRepository;
+        this.disponibilidadService = disponibilidadService;
     }
 
     public List<SolicitudResponse> listar() {
@@ -80,6 +84,11 @@ public class SolicitudService {
         solicitud.setTipoServicio(tipoServicio);
         solicitud.setEstado(EstadoSolicitud.PENDIENTE_PASEADOR);
         cargarDuracionYDireccion(solicitud, request.duracionHoras(), request.direccion());
+
+        // Se valida con la duración ya cargada: define cuánto tiempo ocupa el turno.
+        disponibilidadService.validarTurno(paseador.getId(), request.fechaHoraInicio(), solicitud.getDuracionHoras(), null);
+        solicitud.setFechaHoraInicio(request.fechaHoraInicio());
+
         solicitudRepository.save(solicitud);
         return SolicitudResponse.desde(solicitud);
     }
@@ -93,6 +102,14 @@ public class SolicitudService {
             throw new ReglaNegocioException("Solo se puede modificar una solicitud pendiente de aceptación");
         }
         cargarDuracionYDireccion(solicitud, request.duracionHoras(), request.direccion());
+
+        // Cambiar la duración cambia la hora de fin: el turno tiene que seguir entrando en la franja
+        // y sin pisar otros. (Las solicitudes anteriores al calendario no tienen fecha: no se validan.)
+        if (solicitud.getFechaHoraInicio() != null) {
+            disponibilidadService.validarTurno(solicitud.getPaseador().getId(), solicitud.getFechaHoraInicio(),
+                    solicitud.getDuracionHoras(), solicitud.getId());
+        }
+
         solicitudRepository.save(solicitud);
         return SolicitudResponse.desde(solicitud);
     }
@@ -110,6 +127,13 @@ public class SolicitudService {
         if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE_PASEADOR) {
             throw new TransicionInvalidaException("No se puede aceptar una solicitud en estado " + solicitud.getEstado());
         }
+
+        // Se valida ANTES de cambiar el estado, y se ignora la propia solicitud, para que no
+        // choque consigo misma.
+        if (solicitud.getFechaHoraInicio() != null) {
+            disponibilidadService.validarAceptacion(paseadorId, solicitud.getFechaHoraInicio(), solicitud.getId());
+        }
+
         solicitud.setEstado(EstadoSolicitud.ACEPTADO_PASEADOR);
         solicitudRepository.save(solicitud);
         return SolicitudResponse.desde(solicitud);
