@@ -1,5 +1,6 @@
 package ar.edu.ies9008.petfree.solicitud;
 
+import ar.edu.ies9008.petfree.calificacion.CalificacionRepository;
 import ar.edu.ies9008.petfree.common.exception.AccesoDenegadoException;
 import ar.edu.ies9008.petfree.common.exception.RecursoNoEncontradoException;
 import ar.edu.ies9008.petfree.common.exception.ReglaNegocioException;
@@ -11,10 +12,12 @@ import ar.edu.ies9008.petfree.tiposervicio.TipoServicioRepository;
 import ar.edu.ies9008.petfree.usuario.Rol;
 import ar.edu.ies9008.petfree.usuario.Usuario;
 import ar.edu.ies9008.petfree.usuario.UsuarioRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,13 +31,20 @@ public class SolicitudService {
     private final UsuarioRepository usuarioRepository;
     private final MascotaRepository mascotaRepository;
     private final TipoServicioRepository tipoServicioRepository;
+    private final CalificacionRepository calificacionRepository;
 
-    public SolicitudService(SolicitudServicioRepository solicitudRepository, UsuarioRepository usuarioRepository,
-                            MascotaRepository mascotaRepository, TipoServicioRepository tipoServicioRepository) {
+    public SolicitudService(
+            SolicitudServicioRepository solicitudRepository,
+            UsuarioRepository usuarioRepository,
+            MascotaRepository mascotaRepository,
+            TipoServicioRepository tipoServicioRepository,
+            CalificacionRepository calificacionRepository
+    ) {
         this.solicitudRepository = solicitudRepository;
         this.usuarioRepository = usuarioRepository;
         this.mascotaRepository = mascotaRepository;
         this.tipoServicioRepository = tipoServicioRepository;
+        this.calificacionRepository = calificacionRepository;
     }
 
     public List<SolicitudResponse> listar() {
@@ -51,27 +61,44 @@ public class SolicitudService {
 
     public SolicitudResponse buscarPorId(Long id, Long usuarioId) {
         SolicitudServicio solicitud = buscarSolicitud(id);
+
         if (!esDueno(solicitud, usuarioId) && !esPaseador(solicitud, usuarioId)) {
-            throw new AccesoDenegadoException("No tiene permiso para ver esta solicitud");
+            throw new AccesoDenegadoException(
+                    "No tiene permiso para ver esta solicitud"
+            );
         }
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse crear(CrearSolicitudRequest request, Long duenoId) {
+
         Mascota mascota = mascotaRepository.findById(request.mascotaId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("No existe una mascota con id " + request.mascotaId()));
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una mascota con id " + request.mascotaId()
+                ));
+
         if (!mascota.getDueno().getId().equals(duenoId)) {
-            throw new AccesoDenegadoException("La mascota no pertenece al usuario autenticado");
+            throw new AccesoDenegadoException(
+                    "La mascota no pertenece al usuario autenticado"
+            );
         }
 
         Usuario paseador = usuarioRepository.findById(request.paseadorId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("No existe un paseador con id " + request.paseadorId()));
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe un paseador con id " + request.paseadorId()
+                ));
+
         if (paseador.getRol() != Rol.PASEADOR || !paseador.isActivo()) {
-            throw new ReglaNegocioException("El usuario indicado no es un paseador activo");
+            throw new ReglaNegocioException(
+                    "El usuario indicado no es un paseador activo"
+            );
         }
 
         TipoServicio tipoServicio = tipoServicioRepository.findById(request.tipoServicioId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("No existe un tipo de servicio con id " + request.tipoServicioId()));
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe un tipo de servicio con id " + request.tipoServicioId()
+                ));
 
         SolicitudServicio solicitud = new SolicitudServicio();
         solicitud.setDueno(mascota.getDueno());
@@ -79,22 +106,46 @@ public class SolicitudService {
         solicitud.setMascota(mascota);
         solicitud.setTipoServicio(tipoServicio);
         solicitud.setEstado(EstadoSolicitud.PENDIENTE_PASEADOR);
-        cargarDuracionYDireccion(solicitud, request.duracionHoras(), request.direccion());
+
+        cargarDuracionYDireccion(
+                solicitud,
+                request.duracionHoras(),
+                request.direccion()
+        );
+
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
-    public SolicitudResponse actualizar(Long id, ActualizarSolicitudRequest request, Long duenoId) {
+    public SolicitudResponse actualizar(
+            Long id,
+            ActualizarSolicitudRequest request,
+            Long duenoId
+    ) {
         SolicitudServicio solicitud = buscarSolicitud(id);
+
         if (!esDueno(solicitud, duenoId)) {
-            throw new AccesoDenegadoException("La solicitud no pertenece al usuario autenticado");
+            throw new AccesoDenegadoException(
+                    "La solicitud no pertenece al usuario autenticado"
+            );
         }
+
         if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE_PASEADOR) {
-            throw new ReglaNegocioException("Solo se puede modificar una solicitud pendiente de aceptación");
+            throw new ReglaNegocioException(
+                    "Solo se puede modificar una solicitud pendiente de aceptación"
+            );
         }
-        cargarDuracionYDireccion(solicitud, request.duracionHoras(), request.direccion());
+
+        cargarDuracionYDireccion(
+                solicitud,
+                request.duracionHoras(),
+                request.direccion()
+        );
+
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
     public void eliminar(Long id) {
@@ -104,88 +155,183 @@ public class SolicitudService {
 
     public SolicitudResponse aceptar(Long id, Long paseadorId) {
         SolicitudServicio solicitud = buscarSolicitud(id);
+
         if (!esPaseador(solicitud, paseadorId)) {
-            throw new AccesoDenegadoException("La solicitud no está dirigida al paseador autenticado");
+            throw new AccesoDenegadoException(
+                    "La solicitud no está dirigida al paseador autenticado"
+            );
         }
+
         if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE_PASEADOR) {
-            throw new TransicionInvalidaException("No se puede aceptar una solicitud en estado " + solicitud.getEstado());
+            throw new TransicionInvalidaException(
+                    "No se puede aceptar una solicitud en estado " + solicitud.getEstado()
+            );
         }
+
         solicitud.setEstado(EstadoSolicitud.ACEPTADO_PASEADOR);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse rechazar(Long id, Long paseadorId) {
         SolicitudServicio solicitud = buscarSolicitud(id);
+
         if (!esPaseador(solicitud, paseadorId)) {
-            throw new AccesoDenegadoException("La solicitud no está dirigida al paseador autenticado");
+            throw new AccesoDenegadoException(
+                    "La solicitud no está dirigida al paseador autenticado"
+            );
         }
+
         if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE_PASEADOR) {
-            throw new TransicionInvalidaException("No se puede rechazar una solicitud en estado " + solicitud.getEstado());
+            throw new TransicionInvalidaException(
+                    "No se puede rechazar una solicitud en estado " + solicitud.getEstado()
+            );
         }
+
         solicitud.setEstado(EstadoSolicitud.CANCELADO);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse confirmar(Long id, Long duenoId) {
         SolicitudServicio solicitud = buscarSolicitud(id);
+
         if (!esDueno(solicitud, duenoId)) {
-            throw new AccesoDenegadoException("La solicitud no pertenece al usuario autenticado");
+            throw new AccesoDenegadoException(
+                    "La solicitud no pertenece al usuario autenticado"
+            );
         }
+
         if (solicitud.getEstado() != EstadoSolicitud.ACEPTADO_PASEADOR) {
-            throw new TransicionInvalidaException("No se puede confirmar una solicitud en estado " + solicitud.getEstado());
+            throw new TransicionInvalidaException(
+                    "No se puede confirmar una solicitud en estado " + solicitud.getEstado()
+            );
         }
+
         solicitud.setEstado(EstadoSolicitud.CONFIRMADO_DUENO);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
+    }
+
+    public SolicitudResponse iniciar(Long id, Long paseadorId) {
+        SolicitudServicio solicitud = buscarSolicitud(id);
+
+        if (!esPaseador(solicitud, paseadorId)) {
+            throw new AccesoDenegadoException(
+                    "La solicitud no está dirigida al paseador autenticado"
+            );
+        }
+
+        if (solicitud.getEstado() != EstadoSolicitud.CONFIRMADO_DUENO) {
+            throw new TransicionInvalidaException(
+                    "No se puede iniciar una solicitud en estado " + solicitud.getEstado()
+            );
+        }
+
+        solicitud.setEstado(EstadoSolicitud.EN_CURSO);
+        solicitud.setIniciadoEn(LocalDateTime.now());
+
+        solicitudRepository.save(solicitud);
+
+        return convertirResponse(solicitud);
+    }
+
+    public SolicitudResponse finalizar(Long id, Long paseadorId) {
+        SolicitudServicio solicitud = buscarSolicitud(id);
+
+        if (!esPaseador(solicitud, paseadorId)) {
+            throw new AccesoDenegadoException(
+                    "La solicitud no está dirigida al paseador autenticado"
+            );
+        }
+
+        if (solicitud.getEstado() != EstadoSolicitud.EN_CURSO) {
+            throw new TransicionInvalidaException(
+                    "No se puede finalizar una solicitud en estado " + solicitud.getEstado()
+            );
+        }
+
+        solicitud.setEstado(EstadoSolicitud.FINALIZADO);
+        solicitud.setFinalizadoEn(LocalDateTime.now());
+
+        solicitudRepository.save(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse cancelar(Long id, Long usuarioId) {
         SolicitudServicio solicitud = buscarSolicitud(id);
+
         boolean esDueno = esDueno(solicitud, usuarioId);
         boolean esPaseador = esPaseador(solicitud, usuarioId);
 
         if (!esDueno && !esPaseador) {
-            throw new AccesoDenegadoException("No tiene permiso para operar sobre esta solicitud");
+            throw new AccesoDenegadoException(
+                    "No tiene permiso para operar sobre esta solicitud"
+            );
         }
+
         if (solicitud.getEstado() == EstadoSolicitud.PENDIENTE_PASEADOR && !esDueno) {
-            throw new AccesoDenegadoException("Solo el dueño puede cancelar una solicitud pendiente de aceptación");
+            throw new AccesoDenegadoException(
+                    "Solo el dueño puede cancelar una solicitud pendiente de aceptación"
+            );
         }
+
         if (solicitud.getEstado() != EstadoSolicitud.PENDIENTE_PASEADOR
                 && solicitud.getEstado() != EstadoSolicitud.ACEPTADO_PASEADOR) {
-            throw new TransicionInvalidaException("No se puede cancelar una solicitud en estado " + solicitud.getEstado());
+            throw new TransicionInvalidaException(
+                    "No se puede cancelar una solicitud en estado " + solicitud.getEstado()
+            );
         }
 
         solicitud.setEstado(EstadoSolicitud.CANCELADO);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+
+        return convertirResponse(solicitud);
     }
 
-    private void cargarDuracionYDireccion(SolicitudServicio solicitud, BigDecimal duracionHoras, String direccion) {
+    private void cargarDuracionYDireccion(
+            SolicitudServicio solicitud,
+            BigDecimal duracionHoras,
+            String direccion
+    ) {
         TipoServicio tipoServicio = solicitud.getTipoServicio();
 
         if (tipoServicio.isRequiereDuracion()) {
             if (duracionHoras == null) {
-                throw new ReglaNegocioException("La duración es obligatoria para este tipo de servicio");
+                throw new ReglaNegocioException(
+                        "La duración es obligatoria para este tipo de servicio"
+                );
             }
+
             if (duracionHoras.compareTo(DURACION_MAXIMA_HORAS) > 0) {
-                throw new ReglaNegocioException("La duración del paseo no puede superar las 2 horas");
+                throw new ReglaNegocioException(
+                        "La duración del paseo no puede superar las 2 horas"
+                );
             }
+
             solicitud.setDuracionHoras(duracionHoras);
         }
 
         if (tipoServicio.isRequiereDireccion()) {
             if (direccion == null || direccion.isBlank()) {
-                throw new ReglaNegocioException("La dirección es obligatoria para este tipo de servicio");
+                throw new ReglaNegocioException(
+                        "La dirección es obligatoria para este tipo de servicio"
+                );
             }
+
             solicitud.setDireccion(direccion);
         }
     }
 
     private SolicitudServicio buscarSolicitud(Long id) {
         return solicitudRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("No existe una solicitud con id " + id));
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe una solicitud con id " + id
+                ));
     }
 
     private boolean esDueno(SolicitudServicio solicitud, Long usuarioId) {
@@ -193,14 +339,23 @@ public class SolicitudService {
     }
 
     private boolean esPaseador(SolicitudServicio solicitud, Long usuarioId) {
-        return solicitud.getPaseador().getId().equals(usuarioId);
+        return solicitud.getPaseador() != null
+                && solicitud.getPaseador().getId().equals(usuarioId);
+    }
+
+    private SolicitudResponse convertirResponse(SolicitudServicio solicitud) {
+        boolean calificada = calificacionRepository.existsBySolicitudId(solicitud.getId());
+
+        return SolicitudResponse.desde(solicitud, calificada);
     }
 
     private List<SolicitudResponse> convertir(List<SolicitudServicio> solicitudes) {
         List<SolicitudResponse> respuesta = new ArrayList<>();
+
         for (SolicitudServicio solicitud : solicitudes) {
-            respuesta.add(SolicitudResponse.desde(solicitud));
+            respuesta.add(convertirResponse(solicitud));
         }
+
         return respuesta;
     }
 }

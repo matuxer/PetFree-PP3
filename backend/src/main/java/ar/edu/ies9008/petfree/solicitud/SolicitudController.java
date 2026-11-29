@@ -37,22 +37,30 @@ public class SolicitudController {
     }
 
     @GetMapping("/{id}")
-    public SolicitudResponse buscarPorId(@PathVariable Long id, @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse buscarPorId(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.buscarPorId(id, usuarioId);
     }
 
     @PostMapping
     @PreAuthorize("hasRole('DUENO')")
     @ResponseStatus(HttpStatus.CREATED)
-    public SolicitudResponse crear(@Valid @RequestBody CrearSolicitudRequest request,
-                                   @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse crear(
+            @Valid @RequestBody CrearSolicitudRequest request,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.crear(request, usuarioId);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('DUENO')")
-    public SolicitudResponse actualizar(@PathVariable Long id, @Valid @RequestBody ActualizarSolicitudRequest request,
-                                        @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse actualizar(
+            @PathVariable Long id,
+            @Valid @RequestBody ActualizarSolicitudRequest request,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.actualizar(id, request, usuarioId);
     }
 
@@ -65,24 +73,54 @@ public class SolicitudController {
 
     @PostMapping("/{id}/aceptar")
     @PreAuthorize("hasRole('PASEADOR')")
-    public SolicitudResponse aceptar(@PathVariable Long id, @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse aceptar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.aceptar(id, usuarioId);
     }
 
     @PostMapping("/{id}/rechazar")
     @PreAuthorize("hasRole('PASEADOR')")
-    public SolicitudResponse rechazar(@PathVariable Long id, @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse rechazar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.rechazar(id, usuarioId);
     }
 
     @PostMapping("/{id}/confirmar")
     @PreAuthorize("hasRole('DUENO')")
-    public SolicitudResponse confirmar(@PathVariable Long id, @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse confirmar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.confirmar(id, usuarioId);
     }
 
+    @PostMapping("/{id}/iniciar")
+    @PreAuthorize("hasRole('PASEADOR')")
+    public SolicitudResponse iniciar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
+        return solicitudService.iniciar(id, usuarioId);
+    }
+
+    @PostMapping("/{id}/finalizar")
+    @PreAuthorize("hasRole('PASEADOR')")
+    public SolicitudResponse finalizar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
+        return solicitudService.finalizar(id, usuarioId);
+    }
+
     @PostMapping("/{id}/cancelar")
-    public SolicitudResponse cancelar(@PathVariable Long id, @AuthenticationPrincipal Long usuarioId) {
+    public SolicitudResponse cancelar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long usuarioId
+    ) {
         return solicitudService.cancelar(id, usuarioId);
     }
 }
