@@ -9,6 +9,7 @@ import EstadoCarga from "@/components/EstadoCarga";
 import EstadoError from "@/components/EstadoError";
 import EstadoVacio from "@/components/EstadoVacio";
 import FichaPaseador from "@/components/FichaPaseador";
+import Campo from "@/components/Campo";
 
 interface ResultadoPaseadores {
   departamentoId: number | null;
@@ -75,22 +76,21 @@ export default function PaseadoresPage() {
 
       <div className={`${estilos.tarjeta} flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between`}>
         <div className="sm:w-72">
-          <label htmlFor="departamento" className={estilos.etiqueta}>
-            Departamento
-          </label>
-          <select
-            id="departamento"
-            value={departamentoId ?? ""}
-            onChange={(e) => setDepartamentoId(e.target.value ? Number(e.target.value) : null)}
-            className={estilos.campo}
-          >
-            <option value="">Todos los departamentos</option>
-            {departamentos.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nombre}
-              </option>
-            ))}
-          </select>
+          <Campo id="departamento" etiqueta="Departamento">
+            <select
+              id="departamento"
+              value={departamentoId ?? ""}
+              onChange={(e) => setDepartamentoId(e.target.value ? Number(e.target.value) : null)}
+              className={estilos.campo}
+            >
+              <option value="">Todos los departamentos</option>
+              {departamentos.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nombre}
+                </option>
+              ))}
+            </select>
+          </Campo>
         </div>
 
         {tiposServicio.length > 0 && (
