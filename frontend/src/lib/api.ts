@@ -111,6 +111,10 @@ export function listarPaseadores(departamentoId: number | null): Promise<Paseado
   return api.get<Paseador[]>(`/paseadores${filtro}`);
 }
 
+export function obtenerPaseador(id: number): Promise<Paseador> {
+  return api.get<Paseador>(`/paseadores/${id}`);
+}
+
 // ---------- Mascotas ----------
 
 export function listarMascotas(): Promise<Mascota[]> {

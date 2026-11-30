@@ -26,7 +26,14 @@ export default function FichaPaseador({ paseador }: Props) {
       <div className="flex items-center gap-3">
         <Iniciales texto={nombreCompleto} />
         <div className="min-w-0">
-          <h3 className="truncate font-semibold text-zinc-900">{nombreCompleto}</h3>
+          <h3 className="truncate font-semibold text-zinc-900">
+            <Link
+              href={`/paseadores/${paseador.id}`}
+              className="hover:underline"
+            >
+              {nombreCompleto}
+            </Link>
+          </h3>
           <p className="text-sm text-zinc-500">
             {paseador.experienciaAnios === 0
             ? "Sin experiencia previa"
