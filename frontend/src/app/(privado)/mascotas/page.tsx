@@ -10,6 +10,7 @@ import EstadoVacio from "@/components/EstadoVacio";
 import TarjetaMascota from "@/components/TarjetaMascota";
 import FormularioMascota from "@/components/FormularioMascota";
 import Boton from "@/components/Boton";
+import Modal from "@/components/Modal";
 
 type ModoFormulario = { tipo: "cerrado" } | { tipo: "crear" } | { tipo: "editar"; mascota: Mascota };
 
@@ -22,6 +23,7 @@ export default function MascotasPage() {
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [mascotaAEliminar, setMascotaAEliminar] = useState<Mascota | null>(null);
 
   // Carga inicial: el estado por defecto ya arranca en "cargando", acá solo se resuelve.
   useEffect(() => {
@@ -70,14 +72,16 @@ export default function MascotasPage() {
     }
   }
 
-  async function manejarEliminar(mascota: Mascota) {
-    if (!confirm(`¿Eliminar a ${mascota.nombre}?`)) return;
+  async function confirmarEliminar() {
+    if (!mascotaAEliminar) return;
     setErrorEliminar(null);
     try {
-      await eliminarMascota(mascota.id);
+      await eliminarMascota(mascotaAEliminar.id);
       recargarMascotas();
     } catch (e) {
       setErrorEliminar(e instanceof ApiError ? e.message : "No se pudo eliminar la mascota.");
+    } finally {
+      setMascotaAEliminar(null);
     }
   }
 
@@ -130,12 +134,33 @@ export default function MascotasPage() {
                   setErrorFormulario(null);
                   setModo({ tipo: "editar", mascota });
                 }}
-                onEliminar={() => manejarEliminar(mascota)}
+                onEliminar={() => setMascotaAEliminar(mascota)}
               />
             ))}
           </div>
         )
       )}
+      <Modal
+        abierto={mascotaAEliminar !== null}
+        titulo="Eliminar mascota"
+        onCerrar={() => setMascotaAEliminar(null)}
+      >
+        <p className="text-sm text-zinc-600">
+          ¿Estás seguro de que querés eliminar a <strong>{mascotaAEliminar?.nombre}</strong>? Esta
+          acción no se puede deshacer.
+        </p>
+
+        <div className="flex justify-end gap-2">
+          <Boton variante="secundario" onClick={() => setMascotaAEliminar(null)}>
+            Cancelar
+          </Boton>
+          <Boton variante="peligro" onClick={confirmarEliminar}>
+            Eliminar
+          </Boton>
+        </div>
+      </Modal>
+
     </div>
+    
   );
 }
