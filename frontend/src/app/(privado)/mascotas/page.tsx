@@ -11,6 +11,7 @@ import TarjetaMascota from "@/components/TarjetaMascota";
 import FormularioMascota from "@/components/FormularioMascota";
 import Boton from "@/components/Boton";
 import Modal from "@/components/Modal";
+import { useToast } from "@/components/ToastProvider";
 
 type ModoFormulario = { tipo: "cerrado" } | { tipo: "crear" } | { tipo: "editar"; mascota: Mascota };
 
@@ -24,6 +25,8 @@ export default function MascotasPage() {
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [mascotaAEliminar, setMascotaAEliminar] = useState<Mascota | null>(null);
+
+  const { mostrarToast } = useToast();
 
   // Carga inicial: el estado por defecto ya arranca en "cargando", acá solo se resuelve.
   useEffect(() => {
@@ -64,6 +67,7 @@ export default function MascotasPage() {
         await crearMascota(datos);
       }
       setModo({ tipo: "cerrado" });
+      mostrarToast("Mascota guardada");
       recargarMascotas();
     } catch (e) {
       setErrorFormulario(e instanceof ApiError ? e.message : "No se pudo guardar la mascota.");
@@ -77,6 +81,7 @@ export default function MascotasPage() {
     setErrorEliminar(null);
     try {
       await eliminarMascota(mascotaAEliminar.id);
+      mostrarToast("Mascota eliminada");
       recargarMascotas();
     } catch (e) {
       setErrorEliminar(e instanceof ApiError ? e.message : "No se pudo eliminar la mascota.");
