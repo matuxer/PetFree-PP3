@@ -13,6 +13,7 @@ import type {
   FranjaRequest,
   LoginRequest,
   Mascota,
+  MensajeResponse,
   Paseador,
   RegistroRequest,
   Solicitud,
@@ -90,8 +91,18 @@ export function login(datos: LoginRequest): Promise<AuthResponse> {
   return api.post<AuthResponse>("/auth/login", datos);
 }
 
-export function registrar(datos: RegistroRequest): Promise<AuthResponse> {
-  return api.post<AuthResponse>("/auth/register", datos);
+/** Crea la cuenta y manda el mail de verificación. No inicia sesión: primero hay que verificar el mail. */
+export function registrar(datos: RegistroRequest): Promise<MensajeResponse> {
+  return api.post<MensajeResponse>("/auth/register", datos);
+}
+
+export function verificarEmail(token: string): Promise<MensajeResponse> {
+  return api.post<MensajeResponse>("/auth/verificar", { token });
+}
+
+/** Pide un link de verificación nuevo. El backend responde siempre lo mismo, exista o no el mail. */
+export function reenviarVerificacion(email: string): Promise<MensajeResponse> {
+  return api.post<MensajeResponse>("/auth/reenviar-verificacion", { email });
 }
 
 export function obtenerUsuarioActual(): Promise<Usuario> {

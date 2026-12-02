@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ApiError, login } from "@/lib/api";
+import { ApiError, login, reenviarVerificacion } from "@/lib/api";
 import { guardarSesion } from "@/lib/auth";
 import { estilos } from "@/lib/estilos";
 import EstadoError from "@/components/EstadoError";
@@ -17,10 +17,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // El backend avisó que el mail no está verificado: se ofrece mandar un link nuevo.
+  const [sinVerificar, setSinVerificar] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
+  const [avisoReenvio, setAvisoReenvio] = useState<string | null>(null);
 
   async function manejarEnvio(evento: FormEvent) {
     evento.preventDefault();
     setError(null);
+    setSinVerificar(false);
+    setAvisoReenvio(null);
     setEnviando(true);
     try {
       const respuesta = await login({ email, password });
@@ -28,8 +34,21 @@ export default function LoginPage() {
       router.push("/paseadores");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "No se pudo iniciar sesión.");
+      setSinVerificar(e instanceof ApiError && e.codigo === "EMAIL_NO_VERIFICADO");
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function manejarReenvio() {
+    setReenviando(true);
+    try {
+      const respuesta = await reenviarVerificacion(email);
+      setAvisoReenvio(respuesta.mensaje);
+    } catch (e) {
+      setAvisoReenvio(e instanceof ApiError ? e.message : "No se pudo reenviar el mail.");
+    } finally {
+      setReenviando(false);
     }
   }
 
@@ -41,6 +60,16 @@ export default function LoginPage() {
       </div>
 
       {error && <EstadoError mensaje={error} />}
+
+      {sinVerificar && (
+        <div className="space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
+          <p>¿No te llegó el mail o se venció el link?</p>
+          <Boton type="button" variante="secundario" disabled={reenviando} onClick={manejarReenvio}>
+            {reenviando ? "Enviando..." : "Reenviar mail"}
+          </Boton>
+          {avisoReenvio && <p role="status">{avisoReenvio}</p>}
+        </div>
+      )}
 
       <form onSubmit={manejarEnvio} className="space-y-4">
         <Campo id="email" etiqueta="Email">

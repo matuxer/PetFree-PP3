@@ -22,8 +22,18 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse registrar(@Valid @RequestBody CrearUsuarioRequest request) {
+    public MensajeResponse registrar(@Valid @RequestBody CrearUsuarioRequest request) {
         return authService.registrar(request);
+    }
+
+    @PostMapping("/verificar")
+    public MensajeResponse verificar(@Valid @RequestBody VerificarEmailRequest request) {
+        return authService.verificarEmail(request.token());
+    }
+
+    @PostMapping("/reenviar-verificacion")
+    public MensajeResponse reenviarVerificacion(@Valid @RequestBody ReenviarVerificacionRequest request) {
+        return authService.reenviarVerificacion(request.email());
     }
 
     @PostMapping("/login")

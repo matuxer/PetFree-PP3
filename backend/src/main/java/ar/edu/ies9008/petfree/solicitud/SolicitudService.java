@@ -6,6 +6,7 @@ import ar.edu.ies9008.petfree.common.exception.RecursoNoEncontradoException;
 import ar.edu.ies9008.petfree.common.exception.ReglaNegocioException;
 import ar.edu.ies9008.petfree.common.exception.TransicionInvalidaException;
 import ar.edu.ies9008.petfree.disponibilidad.DisponibilidadService;
+import ar.edu.ies9008.petfree.email.NotificacionService;
 import ar.edu.ies9008.petfree.mascota.Mascota;
 import ar.edu.ies9008.petfree.mascota.MascotaRepository;
 import ar.edu.ies9008.petfree.tiposervicio.TipoServicio;
@@ -36,11 +37,12 @@ public class SolicitudService {
     private final DisponibilidadService disponibilidadService;
     private final CalificacionRepository calificacionRepository;
     private final Clock reloj;
+    private final NotificacionService notificacionService;
 
     public SolicitudService(SolicitudServicioRepository solicitudRepository, UsuarioRepository usuarioRepository,
                             MascotaRepository mascotaRepository, TipoServicioRepository tipoServicioRepository,
                             DisponibilidadService disponibilidadService, CalificacionRepository calificacionRepository,
-                            Clock reloj) {
+                            Clock reloj, NotificacionService notificacionService) {
         this.solicitudRepository = solicitudRepository;
         this.usuarioRepository = usuarioRepository;
         this.mascotaRepository = mascotaRepository;
@@ -48,6 +50,7 @@ public class SolicitudService {
         this.disponibilidadService = disponibilidadService;
         this.calificacionRepository = calificacionRepository;
         this.reloj = reloj;
+        this.notificacionService = notificacionService;
     }
 
     public List<SolicitudResponse> listar() {
@@ -99,6 +102,7 @@ public class SolicitudService {
         solicitud.setFechaHoraInicio(request.fechaHoraInicio());
 
         solicitudRepository.save(solicitud);
+        notificacionService.solicitudCreada(solicitud);
         return convertirResponse(solicitud);
     }
 
@@ -145,6 +149,7 @@ public class SolicitudService {
 
         solicitud.setEstado(EstadoSolicitud.ACEPTADO_PASEADOR);
         solicitudRepository.save(solicitud);
+        notificacionService.solicitudAceptada(solicitud);
         return convertirResponse(solicitud);
     }
 
@@ -158,6 +163,7 @@ public class SolicitudService {
         }
         solicitud.setEstado(EstadoSolicitud.CANCELADO);
         solicitudRepository.save(solicitud);
+        notificacionService.solicitudRechazada(solicitud);
         return convertirResponse(solicitud);
     }
 
@@ -171,6 +177,7 @@ public class SolicitudService {
         }
         solicitud.setEstado(EstadoSolicitud.CONFIRMADO_DUENO);
         solicitudRepository.save(solicitud);
+        notificacionService.solicitudConfirmada(solicitud);
         return convertirResponse(solicitud);
     }
 
@@ -209,6 +216,7 @@ public class SolicitudService {
         solicitud.setEstado(EstadoSolicitud.FINALIZADO);
         solicitud.setFinalizadoEn(LocalDateTime.now(reloj));
         solicitudRepository.save(solicitud);
+        notificacionService.paseoFinalizado(solicitud);
         return convertirResponse(solicitud);
     }
 
@@ -230,6 +238,7 @@ public class SolicitudService {
 
         solicitud.setEstado(EstadoSolicitud.CANCELADO);
         solicitudRepository.save(solicitud);
+        notificacionService.solicitudCancelada(solicitud, usuarioId);
         return convertirResponse(solicitud);
     }
 

@@ -4,8 +4,8 @@ URL base (desde el navegador): `http://localhost:8080/api`
 
 - JSON en `camelCase`, fechas en ISO 8601 (`2026-09-18T14:30:00`).
 - Los ejemplos usan `curl`. Siempre con `Content-Type: application/json` cuando hay body.
-- **Autenticación:** JWT en la cabecera `Authorization: Bearer <token>`. El token se obtiene con `POST /api/auth/login` o `POST /api/auth/register` y vence a las 24 horas (ver [Módulo 3 — Autenticación](#módulo-3--autenticación)).
-- **Quién puede qué:** son públicos `POST /api/auth/register`, `POST /api/auth/login` y los `GET` de `/api/departamentos` y `/api/tipos-servicio`. **Todo `/api/usuarios`** y los `POST`/`PUT`/`DELETE` de departamentos, tipos de servicio y paseadores son solo para `ADMIN`. Todo `/api/mascotas` es solo para `DUENO`, y solo sobre las mascotas propias. Las solicitudes exigen `DUENO`, `PASEADOR` o `ADMIN` según la acción (ver [Módulo 7](#módulo-7--solicitudes-de-servicio)). Los `GET` de paseadores exigen token de cualquier rol.
+- **Autenticación:** JWT en la cabecera `Authorization: Bearer <token>`. El token se obtiene con `POST /api/auth/login` (después de verificar el mail) y vence a las 24 horas (ver [Módulo 3 — Autenticación](#módulo-3--autenticación)).
+- **Quién puede qué:** son públicos `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/verificar`, `POST /api/auth/reenviar-verificacion`, `GET /api/calificaciones/paseador/{id}` y los `GET` de `/api/departamentos` y `/api/tipos-servicio`. **Todo `/api/usuarios`** y los `POST`/`PUT`/`DELETE` de departamentos, tipos de servicio y paseadores son solo para `ADMIN`. Todo `/api/mascotas` es solo para `DUENO`, y solo sobre las mascotas propias. Las solicitudes exigen `DUENO`, `PASEADOR` o `ADMIN` según la acción (ver [Módulo 7](#módulo-7--solicitudes-de-servicio)). Los `GET` de paseadores exigen token de cualquier rol.
 - Los ejemplos con `curl` de los módulos 1 y 2 están escritos sin token: donde el endpoint no es público hay que agregar `-H "Authorization: Bearer $TOKEN"`.
 
 ## Índice
@@ -13,7 +13,7 @@ URL base (desde el navegador): `http://localhost:8080/api`
 - [Convenciones generales](#convenciones-generales) — formato de error, códigos HTTP y listados
 - [Módulo 1 — Departamentos](#módulo-1--departamentos) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE`
 - [Módulo 2 — Usuarios](#módulo-2--usuarios) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
-- [Módulo 3 — Autenticación](#módulo-3--autenticación) — `POST` register · `POST` login · `GET` me
+- [Módulo 3 — Autenticación](#módulo-3--autenticación) — `POST` register · `POST` verificar · `POST` reenviar-verificacion · `POST` login · `GET` me
 - [Módulo 4 — Tipos de Servicio](#módulo-4--tipos-de-servicio) — `GET` listar · `GET` por id (públicos) · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
 - [Módulo 5 — Paseadores](#módulo-5--paseadores) — `GET` listar (filtro RF1) · `GET` por id · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
 - [Módulo 6 — Mascotas](#módulo-6--mascotas) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE` (solo `DUENO`, solo propias)
@@ -33,8 +33,10 @@ URL base (desde el navegador): `http://localhost:8080/api`
 | Usuarios | POST | `/api/usuarios` | Crear |
 | Usuarios | PUT | `/api/usuarios/{id}` | Actualizar |
 | Usuarios | DELETE | `/api/usuarios/{id}` | Desactivar (baja lógica) |
-| Auth | POST | `/api/auth/register` | Registrarse (público). Devuelve token |
-| Auth | POST | `/api/auth/login` | Iniciar sesión (público). Devuelve token |
+| Auth | POST | `/api/auth/register` | Registrarse (público). Manda el mail de verificación; **no** devuelve token |
+| Auth | POST | `/api/auth/verificar` | Verificar el mail con el token del link (público) |
+| Auth | POST | `/api/auth/reenviar-verificacion` | Pedir un link de verificación nuevo (público) |
+| Auth | POST | `/api/auth/login` | Iniciar sesión (público, solo con el mail verificado). Devuelve token |
 | Auth | GET | `/api/auth/me` | Usuario autenticado |
 | Tipos de Servicio | GET | `/api/tipos-servicio` | Listar (público) |
 | Tipos de Servicio | GET | `/api/tipos-servicio/{id}` | Obtener uno (público) |
@@ -288,6 +290,7 @@ Dueños, paseadores y administradores. **La contraseña nunca se devuelve** en n
 | `departamentoId` | number | Departamento de domicilio |
 | `departamentoNombre` | string | |
 | `activo` | boolean | `false` si fue dado de baja |
+| `emailVerificado` | boolean | `true` cuando el usuario hizo clic en el link del mail de verificación. Sin verificar no puede iniciar sesión |
 | `createdAt` | string | Fecha de creación (ISO 8601) |
 
 ## GET — Usuarios
@@ -515,7 +518,9 @@ curl -X DELETE http://localhost:8080/api/usuarios/1
 
 El token es un JWT (HS256) que vence a las **24 horas**. Contiene solo el id del usuario; el rol y si sigue activo se consultan en la base en cada petición, por eso dar de baja a un usuario lo deja afuera de inmediato aunque su token no haya vencido.
 
-**Objeto `AuthResponse`** (lo devuelven register y login)
+**Verificación de cuenta por mail.** Al registrarse, el usuario recibe un mail con un link a `{frontend}/verificar?token=...` y **no puede iniciar sesión hasta hacer clic**. El token vence a las **24 horas** y sirve **una sola vez**. Los usuarios que existían antes de esta funcionalidad y el admin inicial se consideran verificados. En desarrollo los mails quedan en Mailpit: [http://localhost:8025](http://localhost:8025).
+
+**Objeto `AuthResponse`** (lo devuelve login)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -524,7 +529,7 @@ El token es un JWT (HS256) que vence a las **24 horas**. Contiene solo el id del
 
 ### POST `/api/auth/register` — Registrarse
 
-**Para qué sirve:** que un dueño o paseador cree su cuenta y quede con sesión iniciada. Público.
+**Para qué sirve:** que un dueño o paseador cree su cuenta. Público. Crea el usuario sin verificar y le manda el mail de verificación. **Ya no devuelve token:** la sesión se inicia con `login` después de verificar.
 
 **Opciones (body JSON):** mismos campos y reglas que `POST /api/usuarios` (`nombre`, `apellido`, `email`, `password`, `telefono`, `rol`, `departamentoId`, `perfilPaseador`). El `rol` solo puede ser `DUENO` o `PASEADOR`.
 
@@ -559,22 +564,10 @@ curl -X POST http://localhost:8080/api/auth/register \
 
 **201 Created**
 ```json
-{
-  "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "usuario": {
-    "id": 1,
-    "nombre": "Lucía",
-    "apellido": "Gómez",
-    "email": "lucia@example.com",
-    "telefono": null,
-    "rol": "DUENO",
-    "departamentoId": 1,
-    "departamentoNombre": "Capital",
-    "activo": true,
-    "createdAt": "2026-09-21T21:10:00.123456"
-  }
-}
+{ "mensaje": "Te enviamos un mail a lucia@example.com para activar tu cuenta." }
 ```
+
+Si el servidor de mail no responde, el registro igual se completa (el envío es asíncrono y el error queda en el log); el usuario puede pedir otro link con `reenviar-verificacion`.
 
 **Errores:** los mismos que `POST /api/usuarios` (`400 VALIDACION`, `400 REGLA_NEGOCIO` por email repetido o rol `ADMIN`, `404` por departamento inexistente).
 
@@ -593,7 +586,7 @@ curl -X POST http://localhost:8080/api/auth/login \
   -d '{ "email": "lucia@example.com", "password": "clave1234" }'
 ```
 
-**200 OK:** `AuthResponse` (igual que el registro).
+**200 OK:** `AuthResponse`.
 
 **Errores**
 
@@ -601,6 +594,47 @@ curl -X POST http://localhost:8080/api/auth/login \
 |---|---|---|
 | 400 `VALIDACION` | Falta el email o la contraseña | `El email es obligatorio, La contraseña es obligatoria` |
 | 401 `NO_AUTORIZADO` | Email inexistente, contraseña incorrecta o usuario dado de baja | `Email o contraseña incorrectos` (siempre el mismo, para no revelar qué emails existen) |
+| 403 `EMAIL_NO_VERIFICADO` | Email y contraseña correctos, pero el mail todavía no se verificó | `Tenés que verificar tu email antes de iniciar sesión. Revisá tu bandeja de entrada.` Se controla **después** de la contraseña, para no revelar qué cuentas están sin verificar |
+
+### POST `/api/auth/verificar` — Verificar el mail
+
+**Para qué sirve:** activar la cuenta con el token del link del mail. Público. Lo llama la página `/verificar` del frontend.
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `token` | string | sí | El que viene en el link (`?token=...`) |
+
+```bash
+curl -X POST http://localhost:8080/api/auth/verificar \
+  -H "Content-Type: application/json" -d '{ "token": "a85e2bc5-3a7b-413e-adc8-f8ca83967640" }'
+```
+
+**200 OK:** `{ "mensaje": "Tu cuenta quedó verificada. Ya podés iniciar sesión." }`
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta el token | `El token es obligatorio` |
+| 400 `REGLA_NEGOCIO` | El token no existe | `El link de verificación no es válido` |
+| 400 `REGLA_NEGOCIO` | El token ya se usó (o se pidió uno nuevo después) | `Este link ya fue usado` |
+| 400 `REGLA_NEGOCIO` | Pasaron más de 24 horas | `El link venció. Pedí uno nuevo desde el inicio de sesión` |
+
+### POST `/api/auth/reenviar-verificacion` — Pedir un link nuevo
+
+**Para qué sirve:** mandar otro mail de verificación si no llegó o venció. Público. Invalida los links anteriores. Si al usuario se le mandó un mail hace menos de **1 minuto** no manda otro (evita que se use para llenarle la bandeja a alguien).
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `email` | string | sí | Formato de email |
+
+**200 OK — siempre la misma respuesta**, exista o no el mail, esté o no verificado:
+
+```json
+{ "mensaje": "Si el email está registrado y sin verificar, te enviamos un link nuevo." }
+```
+
+Si respondiera distinto según el caso, cualquiera podría averiguar qué mails están registrados.
 
 ### GET `/api/auth/me` — Usuario autenticado
 

@@ -27,6 +27,7 @@ export interface Usuario {
   departamentoId: number;
   departamentoNombre: string;
   activo: boolean;
+  emailVerificado: boolean;
   createdAt: string;
 }
 
@@ -60,6 +61,11 @@ export interface ErrorResponse {
   codigo: string;
   mensaje: string;
   timestamp: string;
+}
+
+/** Respuesta con un único mensaje para mostrar (registro, verificación de mail). */
+export interface MensajeResponse {
+  mensaje: string;
 }
 
 export interface AuthResponse {

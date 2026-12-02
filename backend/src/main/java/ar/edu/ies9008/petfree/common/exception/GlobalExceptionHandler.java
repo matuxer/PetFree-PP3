@@ -37,6 +37,11 @@ public class GlobalExceptionHandler {
         return responder(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", ex.getMessage());
     }
 
+    @ExceptionHandler(EmailNoVerificadoException.class)
+    public ResponseEntity<ErrorResponse> manejarEmailNoVerificado(EmailNoVerificadoException ex) {
+        return responder(HttpStatus.FORBIDDEN, "EMAIL_NO_VERIFICADO", ex.getMessage());
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> manejarRolSinPermiso(AccessDeniedException ex) {
         return responder(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "No tiene permiso para realizar esta acción");

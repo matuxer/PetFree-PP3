@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, listarDepartamentos, registrar } from "@/lib/api";
-import { guardarSesion } from "@/lib/auth";
 import { estilos } from "@/lib/estilos";
 import type { Departamento, RolRegistro } from "@/lib/tipos";
 import EstadoCarga from "@/components/EstadoCarga";
@@ -19,8 +17,6 @@ const OPCIONES_ROL: { valor: RolRegistro; titulo: string; detalle: string }[] = 
 ];
 
 export default function RegistroPage() {
-  const router = useRouter();
-
   const [departamentos, setDepartamentos] = useState<Departamento[] | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
@@ -37,6 +33,8 @@ export default function RegistroPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Mensaje del backend después de registrarse ("Te enviamos un mail a ...").
+  const [registrado, setRegistrado] = useState<string | null>(null);
 
   useEffect(() => {
     let vigente = true;
@@ -81,8 +79,7 @@ export default function RegistroPage() {
               }
             : undefined,
       });
-      guardarSesion(respuesta.token, respuesta.usuario);
-      router.push("/paseadores");
+      setRegistrado(respuesta.mensaje);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "No se pudo completar el registro.");
     } finally {
@@ -92,6 +89,20 @@ export default function RegistroPage() {
 
   if (errorCarga) {
     return <EstadoError mensaje={errorCarga} />;
+  }
+
+  if (registrado) {
+    return (
+      <Tarjeta className="space-y-4 p-6 text-center sm:p-8">
+        <h2 className="text-lg font-semibold text-zinc-900">Revisá tu mail</h2>
+        <p role="status" className="text-sm text-zinc-600">
+          {registrado} Hacé clic en el link del mail para activar tu cuenta y después iniciá sesión.
+        </p>
+        <Link href="/login" className={estilos.enlace}>
+          Ir a iniciar sesión
+        </Link>
+      </Tarjeta>
+    );
   }
 
   if (!departamentos) {
