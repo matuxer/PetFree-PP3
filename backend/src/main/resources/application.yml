@@ -18,6 +18,9 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
+      # Mailpit no pide nada; un SMTP real (por ejemplo Brevo en el 587) necesita las dos en true.
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
 
 app:
   jwt:

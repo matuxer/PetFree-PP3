@@ -37,6 +37,8 @@ services:
       SPRING_MAIL_PORT: ${MAIL_PORT:-1025}
       SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-}
       SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
       APP_MAIL_REMITENTE: ${MAIL_REMITENTE:-PetFree <no-responder@petfree.local>}
       APP_FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     restart: unless-stopped
