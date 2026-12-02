@@ -3,7 +3,7 @@ import type { EstadoSolicitud } from "@/lib/tipos";
 const INFO_ESTADO: Record<EstadoSolicitud, { etiqueta: string; punto: string }> = {
   PENDIENTE_PASEADOR: { etiqueta: "Pendiente", punto: "bg-amber-500" },
   ACEPTADO_PASEADOR: { etiqueta: "Aceptada", punto: "bg-sky-500" },
-  CONFIRMADO_DUENO: { etiqueta: "Confirmada", punto: "bg-teal-600" },
+  CONFIRMADO_DUENO: { etiqueta: "Confirmada", punto: "bg-marca-600" },
   EN_CURSO: { etiqueta: "En curso", punto: "bg-indigo-500" },
   FINALIZADO: { etiqueta: "Finalizada", punto: "bg-zinc-400" },
   CANCELADO: { etiqueta: "Cancelada", punto: "bg-red-500" },

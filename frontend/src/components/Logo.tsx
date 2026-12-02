@@ -8,7 +8,7 @@ export default function Logo({ tamanio = "chico" }: Props) {
   return (
     <span className="inline-flex items-center gap-2">
       <span
-        className={`flex items-center justify-center rounded-lg bg-teal-700 text-white ${
+        className={`flex items-center justify-center rounded-lg bg-marca-700 text-white ${
           grande ? "h-10 w-10" : "h-8 w-8"
         }`}
       >

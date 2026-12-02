@@ -7,6 +7,9 @@ import { ApiError, login } from "@/lib/api";
 import { guardarSesion } from "@/lib/auth";
 import { estilos } from "@/lib/estilos";
 import EstadoError from "@/components/EstadoError";
+import Boton from "@/components/Boton";
+import Campo from "@/components/Campo";
+import Tarjeta from "@/components/Tarjeta";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,7 +34,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className={`${estilos.tarjeta} space-y-6 p-6 sm:p-8`}>
+    <Tarjeta className="space-y-6 p-6 sm:p-8">
       <div>
         <h2 className="text-lg font-semibold text-zinc-900">Iniciar sesión</h2>
         <p className="mt-1 text-sm text-zinc-500">Ingresá con tu email y contraseña.</p>
@@ -40,10 +43,7 @@ export default function LoginPage() {
       {error && <EstadoError mensaje={error} />}
 
       <form onSubmit={manejarEnvio} className="space-y-4">
-        <div>
-          <label htmlFor="email" className={estilos.etiqueta}>
-            Email
-          </label>
+        <Campo id="email" etiqueta="Email">
           <input
             id="email"
             type="email"
@@ -54,12 +54,9 @@ export default function LoginPage() {
             placeholder="nombre@ejemplo.com"
             className={estilos.campo}
           />
-        </div>
+        </Campo>
 
-        <div>
-          <label htmlFor="password" className={estilos.etiqueta}>
-            Contraseña
-          </label>
+        <Campo id="password" etiqueta="Contraseña">
           <input
             id="password"
             type="password"
@@ -69,11 +66,11 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             className={estilos.campo}
           />
-        </div>
+        </Campo>
 
-        <button type="submit" disabled={enviando} className={`${estilos.botonPrimario} w-full`}>
+        <Boton type="submit" disabled={enviando} className="w-full">
           {enviando ? "Ingresando..." : "Ingresar"}
-        </button>
+        </Boton>
       </form>
 
       <p className="border-t border-zinc-100 pt-5 text-center text-sm text-zinc-500">
@@ -82,6 +79,6 @@ export default function LoginPage() {
           Registrate
         </Link>
       </p>
-    </div>
+    </Tarjeta>
   );
 }

@@ -12,13 +12,17 @@ import EncabezadoPagina from "@/components/EncabezadoPagina";
 import EstadoCarga from "@/components/EstadoCarga";
 import EstadoError from "@/components/EstadoError";
 import EstadoVacio from "@/components/EstadoVacio";
+import Boton, { clasesBoton } from "@/components/Boton";
+import Campo from "@/components/Campo";
+import Tarjeta from "@/components/Tarjeta";
+import { useToast } from "@/components/ToastProvider";
 
 // RN1: un paseo no puede superar las 2 horas.
 const OPCIONES_DURACION = [0.5, 1, 1.5, 2];
 
 function claseOpcion(seleccionada: boolean): string {
-  return `cursor-pointer rounded-lg border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-600/30 ${
-    seleccionada ? "border-teal-600 bg-teal-50 text-teal-900" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
+  return `cursor-pointer rounded-lg border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-marca-600/30 ${
+    seleccionada ? "border-marca-600 bg-marca-50 text-marca-900" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
   }`;
 }
 
@@ -41,6 +45,8 @@ function FormularioNuevaSolicitud() {
 
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  const { mostrarToast } = useToast();
 
   useEffect(() => {
     if (usuario.rol !== "DUENO") return;
@@ -94,6 +100,7 @@ function FormularioNuevaSolicitud() {
         duracionHoras: tipoServicioSeleccionado.requiereDuracion ? duracionHoras : undefined,
         direccion: tipoServicioSeleccionado.requiereDireccion ? direccion.trim() : undefined,
       });
+      mostrarToast("Solicitud enviada");
       router.push("/solicitudes");
     } catch (e) {
       setErrorEnvio(e instanceof ApiError ? e.message : "No se pudo crear la solicitud.");
@@ -132,11 +139,8 @@ function FormularioNuevaSolicitud() {
       {errorEnvio && <EstadoError mensaje={errorEnvio} />}
 
       <form onSubmit={manejarEnvio} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <div className={`${estilos.tarjeta} space-y-6 p-5 sm:p-6 lg:col-span-2`}>
-          <div>
-            <label htmlFor="mascota" className={estilos.etiqueta}>
-              Mascota
-            </label>
+        <Tarjeta className="space-y-6 p-5 sm:p-6 lg:col-span-2">
+          <Campo id="mascota" etiqueta="Mascota">
             <select
               id="mascota"
               required
@@ -150,7 +154,7 @@ function FormularioNuevaSolicitud() {
                 </option>
               ))}
             </select>
-          </div>
+          </Campo>
 
           <fieldset>
             <legend className={estilos.etiqueta}>Tipo de servicio</legend>
@@ -198,10 +202,7 @@ function FormularioNuevaSolicitud() {
           )}
 
           {tipoServicioSeleccionado?.requiereDireccion && (
-            <div>
-              <label htmlFor="direccion" className={estilos.etiqueta}>
-                Dirección del establecimiento
-              </label>
+            <Campo id="direccion" etiqueta="Dirección del establecimiento">
               <input
                 id="direccion"
                 type="text"
@@ -212,11 +213,11 @@ function FormularioNuevaSolicitud() {
                 placeholder="Calle, número y localidad"
                 className={estilos.campo}
               />
-            </div>
+            </Campo>
           )}
-        </div>
+        </Tarjeta>
 
-        <aside className={`${estilos.tarjeta} space-y-4 p-5 lg:sticky lg:top-24`}>
+        <Tarjeta como="aside" className="space-y-4 p-5 lg:sticky lg:top-24">
           <h2 className="text-sm font-semibold text-zinc-900">Resumen</h2>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-3">
@@ -248,14 +249,14 @@ function FormularioNuevaSolicitud() {
             El paseador tiene que aceptar y después vos confirmás. Recién ahí el servicio queda cerrado.
           </p>
           <div className="flex flex-col gap-2">
-            <button type="submit" disabled={enviando} className={`${estilos.botonPrimario} w-full`}>
+            <Boton type="submit" disabled={enviando} className="w-full">
               {enviando ? "Enviando..." : "Enviar solicitud"}
-            </button>
-            <Link href="/paseadores" className={`${estilos.botonSecundario} w-full`}>
+            </Boton>
+            <Link href="/paseadores" className={clasesBoton("secundario", "w-full")}>
               Cancelar
             </Link>
           </div>
-        </aside>
+        </Tarjeta>
       </form>
     </div>
   );

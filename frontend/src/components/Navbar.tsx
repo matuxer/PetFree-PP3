@@ -40,7 +40,7 @@ export default function Navbar({ usuario, onCerrarSesion }: Props) {
                 key={enlace.href}
                 href={enlace.href}
                 className={`whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition-colors ${
-                  activo ? "bg-teal-50 text-teal-800" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                  activo ? "bg-marca-50 text-marca-800" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                 }`}
               >
                 {enlace.etiqueta}

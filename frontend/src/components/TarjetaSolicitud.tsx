@@ -1,8 +1,9 @@
-import { estilos } from "@/lib/estilos";
 import { formatearDuracion, formatearFecha } from "@/lib/formato";
 import type { Rol, Solicitud } from "@/lib/tipos";
 import EstadoSolicitudBadge from "./EstadoSolicitudBadge";
 import PasosSolicitud from "./PasosSolicitud";
+import Boton from "./Boton";
+import Tarjeta from "./Tarjeta";
 
 type Accion = "aceptar" | "rechazar" | "confirmar" | "cancelar";
 
@@ -40,7 +41,7 @@ export default function TarjetaSolicitud({ solicitud, rol, actuando, onAccion }:
   const mensaje = siguientePaso(solicitud, rol);
 
   return (
-    <article className={`${estilos.tarjeta} flex flex-col`}>
+    <Tarjeta como="article" className="flex flex-col">
       <div className="space-y-4 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -84,30 +85,30 @@ export default function TarjetaSolicitud({ solicitud, rol, actuando, onAccion }:
             <div className="flex flex-wrap gap-2">
               {puedeAceptarORechazar && (
                 <>
-                  <button type="button" disabled={actuando} onClick={() => onAccion("aceptar")} className={estilos.botonPrimario}>
+                  <Boton disabled={actuando} onClick={() => onAccion("aceptar")}>
                     Aceptar
-                  </button>
-                  <button type="button" disabled={actuando} onClick={() => onAccion("rechazar")} className={estilos.botonPeligro}>
+                  </Boton>
+                  <Boton variante="peligro" disabled={actuando} onClick={() => onAccion("rechazar")}>
                     Rechazar
-                  </button>
+                  </Boton>
                 </>
               )}
 
               {puedeConfirmar && (
-                <button type="button" disabled={actuando} onClick={() => onAccion("confirmar")} className={estilos.botonPrimario}>
+                <Boton disabled={actuando} onClick={() => onAccion("confirmar")}>
                   Confirmar
-                </button>
+                </Boton>
               )}
 
               {puedeCancelar && (
-                <button type="button" disabled={actuando} onClick={() => onAccion("cancelar")} className={estilos.botonPeligro}>
+                <Boton variante="peligro" disabled={actuando} onClick={() => onAccion("cancelar")}>
                   Cancelar solicitud
-                </button>
+                </Boton>
               )}
             </div>
           )}
         </div>
       )}
-    </article>
+    </Tarjeta>
   );
 }
