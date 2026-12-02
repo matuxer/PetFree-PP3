@@ -39,6 +39,10 @@ public class Usuario {
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
 
+    // Se pone en true cuando el usuario hace clic en el link del mail de verificación.
+    @Column(name = "email_verificado", nullable = false)
+    private boolean emailVerificado = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -115,6 +119,14 @@ public class Usuario {
 
     public void setActivo(boolean activo) {
         this.activo = activo;
+    }
+
+    public boolean isEmailVerificado() {
+        return emailVerificado;
+    }
+
+    public void setEmailVerificado(boolean emailVerificado) {
+        this.emailVerificado = emailVerificado;
     }
 
     public LocalDateTime getCreatedAt() {

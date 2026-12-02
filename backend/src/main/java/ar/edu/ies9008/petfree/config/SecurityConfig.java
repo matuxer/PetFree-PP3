@@ -32,7 +32,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint(respuestas)
                         .accessDeniedHandler(respuestas))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/verificar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/departamentos", "/api/departamentos/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/tipos-servicio", "/api/tipos-servicio/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/calificaciones/paseador/**").permitAll()
