@@ -7,7 +7,19 @@ services:
     ports:
       - "5433:5432"        # expuesto para conectarse con DBeaver o psql (5433 en el host: el 5432 local ya estaba ocupado)
 
+  # Bandeja de mails de prueba: atrapa todo lo que manda el backend, no sale ningún mail real.
+  # Ver los mails en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: petfree-mailpit
+    ports:
+      - "8025:8025"        # interfaz web
+    restart: unless-stopped
+    networks: [petfree-net]
+
   backend:
+    depends_on:
+      - mailpit
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
