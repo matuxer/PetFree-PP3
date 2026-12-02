@@ -54,7 +54,7 @@ export function formatearDiaLargo(fecha: string): string {
 }
 
 /** "2026-12-03T10:00:00" → "jue 3 dic, 10:00". La cadena no tiene zona: se interpreta como hora local. */
-export function formatearTurno(fechaHoraIso: string): string {
+export function formatearTurno(fechaHoraIso: string | Date): string {
   return new Intl.DateTimeFormat("es-AR", {
     weekday: "short",
     day: "numeric",

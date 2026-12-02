@@ -62,8 +62,9 @@ public class NotificacionService {
         boolean cancelaElDueno = solicitud.getDueno().getId().equals(canceladaPorId);
         Usuario quienCancela = cancelaElDueno ? solicitud.getDueno() : solicitud.getPaseador();
         Usuario destinatario = cancelaElDueno ? solicitud.getPaseador() : solicitud.getDueno();
+        String nombre = quienCancela != null ? PlantillaEmail.escapar(quienCancela.getNombre()) : "La otra parte";
         avisar(destinatario, "Se canceló una solicitud",
-                PlantillaEmail.escapar(quienCancela.getNombre()) + " canceló la solicitud.",
+                nombre + " canceló la solicitud.",
                 solicitud, "Ver solicitudes");
     }
 
@@ -77,6 +78,11 @@ public class NotificacionService {
 
     private void avisar(Usuario destinatario, String asunto, String encabezadoHtml, SolicitudServicio solicitud,
                         String textoBoton) {
+        // paseador_id admite NULL en la base: si no hay a quién avisar, no se manda nada
+        // (y el cambio de estado no se tiene que caer por eso).
+        if (destinatario == null) {
+            return;
+        }
         String turno = solicitud.getFechaHoraInicio() != null
                 ? solicitud.getFechaHoraInicio().format(FORMATO_TURNO)
                 : "sin fecha";

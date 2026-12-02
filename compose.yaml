@@ -32,6 +32,8 @@ services:
       APP_CORS_ORIGENES: ${CORS_ORIGENES}
       APP_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       APP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Hora de Mendoza para todo el backend (fechas de creación, reseñas). Sin esto el contenedor usa UTC.
+      TZ: America/Argentina/Mendoza
       # Email (en desarrollo va a Mailpit; en producción, un SMTP real)
       SPRING_MAIL_HOST: ${MAIL_HOST:-mailpit}
       SPRING_MAIL_PORT: ${MAIL_PORT:-1025}

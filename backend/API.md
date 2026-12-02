@@ -97,6 +97,7 @@ Todos los errores devuelven el mismo formato:
 | 400 | `REGLA_NEGOCIO` | Duplicados (nombre, email) o violación de restricción de base de datos |
 | 401 | `NO_AUTORIZADO` | Falta el token, está vencido o alterado, el usuario fue dado de baja, o las credenciales del login son incorrectas |
 | 403 | `ACCESO_DENEGADO` | Token válido pero el rol no alcanza (ej. un dueño llamando a `/api/usuarios`) |
+| 403 | `EMAIL_NO_VERIFICADO` | Login con email y contraseña correctos, pero el mail todavía no se verificó |
 | 404 | `RECURSO_NO_ENCONTRADO` | El `id` (o el `departamentoId` referenciado) no existe |
 
 ## Códigos HTTP de éxito
@@ -609,7 +610,7 @@ curl -X POST http://localhost:8080/api/auth/verificar \
   -H "Content-Type: application/json" -d '{ "token": "a85e2bc5-3a7b-413e-adc8-f8ca83967640" }'
 ```
 
-**200 OK:** `{ "mensaje": "Tu cuenta quedó verificada. Ya podés iniciar sesión." }`
+**200 OK:** `{ "mensaje": "Tu cuenta quedó verificada. Ya podés iniciar sesión." }`. Si la cuenta ya estaba verificada (por ejemplo, se recargó la página o se abrió el link otra vez) responde 200 con `Tu cuenta ya está verificada. Ya podés iniciar sesión.`
 
 **Errores**
 
@@ -617,7 +618,7 @@ curl -X POST http://localhost:8080/api/auth/verificar \
 |---|---|---|
 | 400 `VALIDACION` | Falta el token | `El token es obligatorio` |
 | 400 `REGLA_NEGOCIO` | El token no existe | `El link de verificación no es válido` |
-| 400 `REGLA_NEGOCIO` | El token ya se usó (o se pidió uno nuevo después) | `Este link ya fue usado` |
+| 400 `REGLA_NEGOCIO` | El link fue reemplazado porque se pidió uno más nuevo | `Este link ya no es válido: pediste uno más nuevo. Usá el último mail que te llegó` |
 | 400 `REGLA_NEGOCIO` | Pasaron más de 24 horas | `El link venció. Pedí uno nuevo desde el inicio de sesión` |
 
 ### POST `/api/auth/reenviar-verificacion` — Pedir un link nuevo
@@ -1052,7 +1053,7 @@ Núcleo del Sprint 2: el pedido de un dueño hacia un paseador puntual, con dobl
 
 ## Máquina de estados
 
-Implementados en Sprint 2 (`PENDIENTE_PASEADOR`, `ACEPTADO_PASEADOR`, `CONFIRMADO_DUENO`, `CANCELADO`). `EN_CURSO` y `FINALIZADO` ya están reservados en la base (`CHECK` de `solicitudes_servicio`) para el Sprint 3, pero ningún endpoint los produce todavía.
+Están implementados todos los estados. `EN_CURSO` y `FINALIZADO` los producen `iniciar` y `finalizar` (ver [Módulo 9](#módulo-9--ciclo-del-paseo-y-calificaciones)). Cada transición le avisa por mail a la otra parte.
 
 | Estado origen | Acción | Quién | Estado destino |
 |---|---|---|---|
@@ -1061,8 +1062,10 @@ Implementados en Sprint 2 (`PENDIENTE_PASEADOR`, `ACEPTADO_PASEADOR`, `CONFIRMAD
 | `PENDIENTE_PASEADOR` | `POST .../cancelar` | Dueño (el paseador usa `rechazar`) | `CANCELADO` |
 | `ACEPTADO_PASEADOR` | `POST .../confirmar` | Dueño | `CONFIRMADO_DUENO` |
 | `ACEPTADO_PASEADOR` | `POST .../cancelar` | Dueño o paseador | `CANCELADO` |
+| `CONFIRMADO_DUENO` | `POST .../iniciar` | Paseador asignado (desde 15 minutos antes del turno) | `EN_CURSO` |
+| `EN_CURSO` | `POST .../finalizar` | Paseador asignado | `FINALIZADO` |
 
-Cualquier otra combinación (incluido volver a actuar sobre `CONFIRMADO_DUENO` o `CANCELADO`) devuelve `409 TRANSICION_INVALIDA`.
+Cualquier otra combinación (por ejemplo, finalizar sin haber iniciado, o volver a actuar sobre `FINALIZADO` o `CANCELADO`) devuelve `409 TRANSICION_INVALIDA`.
 
 ## POST — Crear
 

@@ -23,9 +23,11 @@ function siguientePaso(solicitud: Solicitud, rol: Rol): string | null {
     return rol === "DUENO" ? "El paseador aceptó. Confirmá para cerrar el servicio." : "Esperando la confirmación del dueño.";
   }
   if (solicitud.estado === "CONFIRMADO_DUENO") {
-    return rol === "PASEADOR"
-      ? "Servicio confirmado. Podés iniciar el paseo desde 15 minutos antes del turno."
-      : "Servicio confirmado por ambas partes.";
+    if (rol !== "PASEADOR") return "Servicio confirmado por ambas partes.";
+    if (!solicitud.fechaHoraInicio) return "Servicio confirmado. Ya podés iniciar el paseo.";
+    // El backend habilita el inicio 15 minutos antes del turno.
+    const habilitaDesde = new Date(new Date(solicitud.fechaHoraInicio).getTime() - 15 * 60 * 1000);
+    return `Servicio confirmado. Podés iniciar el paseo desde el ${formatearTurno(habilitaDesde)} h.`;
   }
   if (solicitud.estado === "EN_CURSO") {
     return "Paseo en curso.";

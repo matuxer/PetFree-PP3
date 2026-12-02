@@ -198,9 +198,9 @@ export default function SolicitudesPage() {
           <div className="space-y-8">
             <section className="space-y-3">
               <h2 className="text-sm font-semibold text-zinc-900">
-                En curso <span className="font-normal text-zinc-400">({activas.length})</span>
+                Activas <span className="font-normal text-zinc-400">({activas.length})</span>
               </h2>
-              {activas.length === 0 ? <EstadoVacio mensaje="No hay solicitudes en curso." /> : grilla(activas)}
+              {activas.length === 0 ? <EstadoVacio mensaje="No hay solicitudes activas." /> : grilla(activas)}
             </section>
 
             {historial.length > 0 && (

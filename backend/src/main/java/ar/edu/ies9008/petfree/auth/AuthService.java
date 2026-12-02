@@ -67,8 +67,13 @@ public class AuthService {
         TokenVerificacion tokenVerificacion = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new ReglaNegocioException("El link de verificación no es válido"));
 
+        // Si la cuenta ya está verificada (recargó la página, abrió el link otra vez o desde otro
+        // dispositivo) no es un error: se le dice que ya puede entrar.
+        if (tokenVerificacion.getUsuario().isEmailVerificado()) {
+            return new MensajeResponse("Tu cuenta ya está verificada. Ya podés iniciar sesión.");
+        }
         if (tokenVerificacion.isUsado()) {
-            throw new ReglaNegocioException("Este link ya fue usado");
+            throw new ReglaNegocioException("Este link ya no es válido: pediste uno más nuevo. Usá el último mail que te llegó");
         }
         if (tokenVerificacion.getExpiraEn().isBefore(LocalDateTime.now(reloj))) {
             throw new ReglaNegocioException("El link venció. Pedí uno nuevo desde el inicio de sesión");
