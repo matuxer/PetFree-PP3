@@ -380,7 +380,7 @@ function FormularioNuevaSolicitud() {
                           type="button"
                           aria-pressed={hora === horaElegida}
                           onClick={() => setHoraSeleccionada(hora)}
-                          className={`${claseOpcion(hora === horaElegida)} text-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40`}
+                          className={`${claseOpcion(hora === horaElegida)} text-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600/40`}
                         >
                           {hora}
                         </button>

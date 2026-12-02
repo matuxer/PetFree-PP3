@@ -19,6 +19,7 @@ URL base (desde el navegador): `http://localhost:8080/api`
 - [Módulo 6 — Mascotas](#módulo-6--mascotas) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE` (solo `DUENO`, solo propias)
 - [Módulo 7 — Solicitudes de servicio](#módulo-7--solicitudes-de-servicio) — `GET` todas (`ADMIN`) · `POST` crear · `GET` mías/recibidas/por id · `PUT` (dueño, solo pendiente) · `DELETE` (`ADMIN`) · `POST` aceptar/rechazar/confirmar/cancelar (Sprint 2)
 - [Módulo 8 — Disponibilidad y calendario](#módulo-8--disponibilidad-y-calendario) — `GET` franjas · `GET` días disponibles · `GET` horarios libres · `PUT` cargar franjas (`PASEADOR`)
+- [Módulo 9 — Ciclo del paseo y calificaciones](#módulo-9--ciclo-del-paseo-y-calificaciones) — `POST` iniciar/finalizar (`PASEADOR`) · `POST` calificar (`DUENO`) · `GET` reseñas de un paseador (público)
 
 | Módulo | Método | Ruta | Descripción |
 |---|---|---|---|
@@ -65,6 +66,10 @@ URL base (desde el navegador): `http://localhost:8080/api`
 | Disponibilidad | GET | `/api/paseadores/{paseadorId}/dias-disponibles` | Días del mes con horarios libres (calendario) |
 | Disponibilidad | GET | `/api/paseadores/{paseadorId}/horarios-libres` | Horas de inicio libres de un día |
 | Disponibilidad | PUT | `/api/paseadores/me/disponibilidad` | Reemplazar las franjas propias (`PASEADOR`) |
+| Ciclo del paseo | POST | `/api/solicitudes/{id}/iniciar` | Iniciar el paseo (`PASEADOR` asignado) |
+| Ciclo del paseo | POST | `/api/solicitudes/{id}/finalizar` | Finalizar el paseo (`PASEADOR` asignado) |
+| Calificaciones | POST | `/api/calificaciones/solicitud/{solicitudId}` | Calificar un servicio finalizado (`DUENO`) |
+| Calificaciones | GET | `/api/calificaciones/paseador/{paseadorId}` | Reseñas, promedio y cantidad de un paseador (público) |
 
 ---
 
@@ -720,6 +725,8 @@ El perfil de paseador se crea automáticamente al registrarse con `rol: "PASEADO
 | `experienciaAnios` | number | |
 | `descripcion` | string \| null | |
 | `disponible` | boolean | Siempre `true` en el listado. `GET /{id}` puede devolver `false` |
+| `promedioCalificaciones` | number | Promedio de las calificaciones recibidas (1 a 5). `0` si todavía no tiene. Se calcula con una consulta, no se guarda (ver [Módulo 9](#módulo-9--ciclo-del-paseo-y-calificaciones)) |
+| `cantidadCalificaciones` | number | Cantidad de calificaciones recibidas |
 
 ## GET — Paseadores
 
@@ -1002,7 +1009,10 @@ Núcleo del Sprint 2: el pedido de un dueño hacia un paseador puntual, con dobl
 | `duracionHoras` | number \| null | Solo si el tipo de servicio `requiereDuracion`. Máximo 2 (RN1) |
 | `direccion` | string \| null | Solo si el tipo de servicio `requiereDireccion` (RN4) |
 | `fechaHoraInicio` | string \| null | Turno elegido, hora local de Mendoza sin zona (`2026-12-03T10:00:00`). `null` solo en solicitudes creadas antes del calendario |
+| `iniciadoEn` | string \| null | Cuándo el paseador inició el paseo (hora de Mendoza). `null` hasta que se inicia |
+| `finalizadoEn` | string \| null | Cuándo el paseador finalizó el paseo (hora de Mendoza). `null` hasta que se finaliza |
 | `createdAt` | string | Fecha de creación (ISO 8601) |
+| `calificada` | boolean | `true` si el dueño ya calificó el servicio |
 
 > El turno se elige entre los horarios libres del paseador (ver [Módulo 8](#módulo-8--disponibilidad-y-calendario)). No existe `motivo`/`motivoCancelacion`: rechazar y cancelar no llevan cuerpo.
 
@@ -1068,7 +1078,10 @@ curl -X POST http://localhost:8080/api/solicitudes \
   "duracionHoras": 1.5,
   "direccion": null,
   "fechaHoraInicio": "2026-12-03T10:00:00",
-  "createdAt": "2026-09-28T22:33:55.266976"
+  "iniciadoEn": null,
+  "finalizadoEn": null,
+  "createdAt": "2026-09-28T22:33:55.266976",
+  "calificada": false
 }
 ```
 
@@ -1373,4 +1386,108 @@ curl -X PUT http://localhost:8080/api/paseadores/me/disponibilidad \
 
 ---
 
-**Próximo (Sprint 3, no implementado):** iniciar/finalizar el servicio y las actualizaciones de estado cada 30 minutos (RF5, RF7). Propuesta completa en `PROYECTO.md`, sección 7.10 — antes de codear hay que confirmarla con el equipo, sobre todo la tolerancia de la alerta.
+# Módulo 9 — Ciclo del paseo y calificaciones
+
+Cierra la máquina de estados: después de `CONFIRMADO_DUENO`, el paseador **inicia** el paseo (`EN_CURSO`) y lo **finaliza** (`FINALIZADO`). Con el servicio finalizado, el dueño lo **califica** de 1 a 5 una sola vez.
+
+```
+CONFIRMADO_DUENO --iniciar--> EN_CURSO --finalizar--> FINALIZADO --(dueño califica)
+```
+
+- Las horas (`iniciadoEn`, `finalizadoEn`) y la regla de los 15 minutos usan el **reloj de Mendoza**, igual que el calendario.
+- En la ruta de reseñas, `{paseadorId}` es el id del **usuario** paseador (`usuarioId`), no el id del perfil.
+- El promedio **no se guarda en una columna**: se calcula con `AVG(puntaje)` cada vez que se pide. Así siempre está al día y no hay que mantenerlo sincronizado.
+
+## POST — Iniciar y finalizar
+
+### POST `/api/solicitudes/{id}/iniciar` — Iniciar el paseo
+
+Requiere token de `PASEADOR`, y tiene que ser el paseador asignado. Cuerpo vacío. `CONFIRMADO_DUENO` → `EN_CURSO` y guarda `iniciadoEn`. Se habilita **15 minutos antes** de `fechaHoraInicio`. Las solicitudes sin fecha (anteriores al calendario) se pueden iniciar en cualquier momento.
+
+**200 OK:** la `Solicitud` actualizada.
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `REGLA_NEGOCIO` | Faltan más de 15 minutos para el turno | `Todavía no podés iniciar el paseo: se habilita 15 minutos antes del turno` |
+| 403 `ACCESO_DENEGADO` | La solicitud es de otro paseador | `La solicitud no está dirigida al paseador autenticado` |
+| 404 `RECURSO_NO_ENCONTRADO` | No existe la solicitud | `No existe una solicitud con id X` |
+| 409 `TRANSICION_INVALIDA` | El estado no es `CONFIRMADO_DUENO` | `No se puede iniciar una solicitud en estado X` |
+
+### POST `/api/solicitudes/{id}/finalizar` — Finalizar el paseo
+
+Requiere token de `PASEADOR`, y tiene que ser el paseador asignado. Cuerpo vacío. `EN_CURSO` → `FINALIZADO` y guarda `finalizadoEn`.
+
+**200 OK:** la `Solicitud` actualizada.
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 403 `ACCESO_DENEGADO` | La solicitud es de otro paseador | `La solicitud no está dirigida al paseador autenticado` |
+| 404 `RECURSO_NO_ENCONTRADO` | No existe la solicitud | `No existe una solicitud con id X` |
+| 409 `TRANSICION_INVALIDA` | El estado no es `EN_CURSO` (por ejemplo, finalizar sin haber iniciado) | `No se puede finalizar una solicitud en estado X` |
+
+## POST — Calificar
+
+### POST `/api/calificaciones/solicitud/{solicitudId}` — Calificar un servicio
+
+Requiere token de `DUENO`, y tiene que ser el dueño de la solicitud. La solicitud tiene que estar `FINALIZADO` y no tener calificación. La base lo garantiza también con un `UNIQUE` sobre `solicitud_id` y un `CHECK` de 1 a 5 sobre `puntaje`.
+
+**Opciones (body JSON)**
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `puntaje` | number | sí | Entero entre 1 y 5 |
+| `comentario` | string | no | Hasta 500 caracteres |
+
+```bash
+curl -X POST http://localhost:8080/api/calificaciones/solicitud/11 \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{ "puntaje": 5, "comentario": "Muy puntual y cariñosa con Firulais" }'
+```
+
+**201 Created:**
+
+```json
+{
+  "id": 1,
+  "solicitudId": 11,
+  "duenoId": 4,
+  "duenoNombre": "Juan Pérez",
+  "paseadorId": 6,
+  "paseadorNombre": "Martina Paseadora",
+  "puntaje": 5,
+  "comentario": "Muy puntual y cariñosa con Firulais",
+  "createdAt": "2026-12-02T13:45:10.123456"
+}
+```
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta `puntaje`, es menor que 1 o mayor que 5, o el comentario supera 500 caracteres | Mensaje del campo correspondiente |
+| 400 `REGLA_NEGOCIO` | La solicitud ya tiene calificación | `Esta solicitud ya tiene una calificación` |
+| 403 `ACCESO_DENEGADO` | La solicitud es de otro dueño | `No tenés permiso para calificar esta solicitud` |
+| 403 `ACCESO_DENEGADO` | El token no es de un `DUENO` | `No tiene permiso para realizar esta acción` |
+| 404 `RECURSO_NO_ENCONTRADO` | No existe la solicitud | `No existe una solicitud con id X` |
+| 409 `TRANSICION_INVALIDA` | La solicitud no está `FINALIZADO` | `Solo se pueden calificar solicitudes finalizadas` |
+
+## GET — Reseñas
+
+### GET `/api/calificaciones/paseador/{paseadorId}` — Reseñas de un paseador
+
+Público (no requiere token). Devuelve el promedio, la cantidad y la lista de calificaciones, de la más nueva a la más vieja.
+
+```json
+{
+  "paseadorId": 6,
+  "promedio": 4.5,
+  "cantidad": 2,
+  "calificaciones": [ { "id": 2, "solicitudId": 14, "puntaje": 4, "comentario": null, "duenoNombre": "Ana Martínez", "...": "..." } ]
+}
+```
+
+Si el paseador no tiene calificaciones devuelve `promedio: 0`, `cantidad: 0` y la lista vacía.

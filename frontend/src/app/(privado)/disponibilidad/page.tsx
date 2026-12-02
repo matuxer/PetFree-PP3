@@ -12,7 +12,7 @@ import EstadoError from "@/components/EstadoError";
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 const CLASE_HORA =
-  "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 shadow-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20";
+  "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 shadow-sm focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/20";
 
 // Cada fila de la pantalla es una franja. "clave" solo sirve para que React distinga las filas al
 // agregar o quitar: no se envía al backend.
@@ -185,7 +185,7 @@ export default function DisponibilidadPage() {
                       type="button"
                       onClick={() => quitarFranja(dia, fila.clave)}
                       aria-label={`Quitar la franja de ${fila.desde} a ${fila.hasta} del ${DIAS[dia].toLowerCase()}`}
-                      className="rounded-lg px-2.5 py-1.5 text-sm text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                      className="rounded-lg px-2.5 py-1.5 text-sm text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600"
                     >
                       Quitar
                     </button>
@@ -196,7 +196,7 @@ export default function DisponibilidadPage() {
                   <button
                     type="button"
                     onClick={() => agregarFranja(dia)}
-                    className="rounded-lg px-2 py-1 text-sm font-medium text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                    className="rounded-lg px-2 py-1 text-sm font-medium text-marca-700 transition-colors hover:bg-marca-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600"
                   >
                     + Agregar franja
                   </button>
@@ -213,7 +213,7 @@ export default function DisponibilidadPage() {
             {guardando ? "Guardando..." : "Guardar disponibilidad"}
           </button>
           {guardado && (
-            <p role="status" className="text-sm font-medium text-teal-800">
+            <p role="status" className="text-sm font-medium text-marca-800">
               Disponibilidad guardada.
             </p>
           )}

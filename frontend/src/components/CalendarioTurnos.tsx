@@ -7,11 +7,11 @@ import type { DiaBloqueado, TipoBloqueo } from "@/lib/tipos";
 const DIAS_SEMANA = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 
 const BASE_DIA =
-  "h-9 w-full rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-1";
+  "h-9 w-full rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600 focus-visible:ring-offset-1";
 
 function claseDia(disponible: boolean, seleccionado: boolean): string {
-  if (seleccionado) return `${BASE_DIA} bg-teal-700 font-semibold text-white`;
-  if (disponible) return `${BASE_DIA} bg-teal-50 font-medium text-teal-900 hover:bg-teal-100`;
+  if (seleccionado) return `${BASE_DIA} bg-marca-700 font-semibold text-white`;
+  if (disponible) return `${BASE_DIA} bg-marca-50 font-medium text-marca-900 hover:bg-marca-100`;
   return `${BASE_DIA} cursor-not-allowed text-zinc-300`;
 }
 
@@ -23,7 +23,7 @@ function claseBloqueado(tipo: TipoBloqueo): string {
 }
 
 const CLASE_NAVEGACION =
-  "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600 disabled:cursor-not-allowed disabled:opacity-40";
 
 interface Props {
   anio: number;
