@@ -11,4 +11,7 @@ public interface TokenVerificacionRepository extends JpaRepository<TokenVerifica
 
     // Tokens todavía sin usar de un usuario: se invalidan al pedir un mail nuevo.
     List<TokenVerificacion> findByUsuarioIdAndUsadoFalse(Long usuarioId);
+
+    // El último token generado para un usuario (el que vence más tarde).
+    Optional<TokenVerificacion> findFirstByUsuarioIdOrderByExpiraEnDesc(Long usuarioId);
 }

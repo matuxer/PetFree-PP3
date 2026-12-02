@@ -24,6 +24,9 @@ import java.util.UUID;
 public class AuthService {
 
     private static final int HORAS_VALIDEZ_TOKEN = 24;
+    // Mínimo entre dos mails de verificación al mismo usuario, para que no se pueda usar
+    // "reenviar" para llenarle la bandeja de mails a alguien.
+    private static final int MINUTOS_ENTRE_REENVIOS = 1;
 
     private final UsuarioService usuarioService;
     private final UsuarioRepository usuarioRepository;
@@ -83,6 +86,7 @@ public class AuthService {
     public MensajeResponse reenviarVerificacion(String email) {
         usuarioRepository.findByEmail(email.trim().toLowerCase())
                 .filter(usuario -> usuario.isActivo() && !usuario.isEmailVerificado())
+                .filter(usuario -> !mandadoHacePoco(usuario))
                 .ifPresent(usuario -> {
                     for (TokenVerificacion anterior : tokenRepository.findByUsuarioIdAndUsadoFalse(usuario.getId())) {
                         anterior.setUsado(true);
@@ -107,6 +111,14 @@ public class AuthService {
 
         String token = jwtService.generarToken(usuario.getId());
         return new AuthResponse(token, UsuarioResponse.desde(usuario));
+    }
+
+    /** true si al usuario se le mandó un mail de verificación hace menos de un minuto. */
+    private boolean mandadoHacePoco(Usuario usuario) {
+        return tokenRepository.findFirstByUsuarioIdOrderByExpiraEnDesc(usuario.getId())
+                .map(ultimo -> ultimo.getExpiraEn().minusHours(HORAS_VALIDEZ_TOKEN))   // = cuándo se creó
+                .map(creado -> creado.isAfter(LocalDateTime.now(reloj).minusMinutes(MINUTOS_ENTRE_REENVIOS)))
+                .orElse(false);
     }
 
     /** Genera un token nuevo (vence en 24 horas) y manda el link por mail. */
