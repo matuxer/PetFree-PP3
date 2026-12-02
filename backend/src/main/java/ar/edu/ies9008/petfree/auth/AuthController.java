@@ -31,6 +31,11 @@ public class AuthController {
         return authService.verificarEmail(request.token());
     }
 
+    @PostMapping("/reenviar-verificacion")
+    public MensajeResponse reenviarVerificacion(@Valid @RequestBody ReenviarVerificacionRequest request) {
+        return authService.reenviarVerificacion(request.email());
+    }
+
     @PostMapping("/login")
     public AuthResponse iniciarSesion(@Valid @RequestBody LoginRequest request) {
         return authService.iniciarSesion(request);

@@ -1,5 +1,6 @@
 package ar.edu.ies9008.petfree.auth;
 
+import ar.edu.ies9008.petfree.common.exception.EmailNoVerificadoException;
 import ar.edu.ies9008.petfree.common.exception.ReglaNegocioException;
 import ar.edu.ies9008.petfree.email.EmailService;
 import ar.edu.ies9008.petfree.email.PlantillaEmail;
@@ -75,6 +76,22 @@ public class AuthService {
         return new MensajeResponse("Tu cuenta quedó verificada. Ya podés iniciar sesión.");
     }
 
+    /**
+     * Manda un link nuevo e invalida los anteriores. Responde SIEMPRE lo mismo, exista o no el mail:
+     * si respondiera distinto, cualquiera podría averiguar qué mails están registrados.
+     */
+    public MensajeResponse reenviarVerificacion(String email) {
+        usuarioRepository.findByEmail(email.trim().toLowerCase())
+                .filter(usuario -> usuario.isActivo() && !usuario.isEmailVerificado())
+                .ifPresent(usuario -> {
+                    for (TokenVerificacion anterior : tokenRepository.findByUsuarioIdAndUsadoFalse(usuario.getId())) {
+                        anterior.setUsado(true);
+                    }
+                    enviarMailDeVerificacion(usuario);
+                });
+        return new MensajeResponse("Si el email está registrado y sin verificar, te enviamos un link nuevo.");
+    }
+
     public AuthResponse iniciarSesion(LoginRequest request) {
         String email = request.email().trim().toLowerCase();
         Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
@@ -82,6 +99,10 @@ public class AuthService {
         if (usuario == null || !usuario.isActivo()
                 || !passwordEncoder.matches(request.password(), usuario.getPasswordHash())) {
             throw new BadCredentialsException("Email o contraseña incorrectos");
+        }
+        // Se controla DESPUÉS de la contraseña: así nadie puede averiguar si un mail está sin verificar.
+        if (!usuario.isEmailVerificado()) {
+            throw new EmailNoVerificadoException("Tenés que verificar tu email antes de iniciar sesión. Revisá tu bandeja de entrada.");
         }
 
         String token = jwtService.generarToken(usuario.getId());
