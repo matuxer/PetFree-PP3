@@ -48,6 +48,7 @@ public class AdminInicial implements ApplicationRunner {
         admin.setPasswordHash(passwordEncoder.encode(password));
         admin.setRol(Rol.ADMIN);
         admin.setDepartamento(departamento);
+        admin.setEmailVerificado(true);
         usuarioRepository.save(admin);
     }
 }

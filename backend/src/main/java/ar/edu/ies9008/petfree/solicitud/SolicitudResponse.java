@@ -17,16 +17,22 @@ public record SolicitudResponse(
         EstadoSolicitud estado,
         BigDecimal duracionHoras,
         String direccion,
-        LocalDateTime createdAt
+        LocalDateTime fechaHoraInicio,
+        LocalDateTime iniciadoEn,
+        LocalDateTime finalizadoEn,
+        LocalDateTime createdAt,
+        boolean calificada
 ) {
 
-    public static SolicitudResponse desde(SolicitudServicio solicitud) {
+    public static SolicitudResponse desde(SolicitudServicio solicitud, boolean calificada) {
         return new SolicitudResponse(
                 solicitud.getId(),
                 solicitud.getDueno().getId(),
                 solicitud.getDueno().getNombre() + " " + solicitud.getDueno().getApellido(),
-                solicitud.getPaseador().getId(),
-                solicitud.getPaseador().getNombre() + " " + solicitud.getPaseador().getApellido(),
+                solicitud.getPaseador() != null ? solicitud.getPaseador().getId() : null,
+                solicitud.getPaseador() != null
+                        ? solicitud.getPaseador().getNombre() + " " + solicitud.getPaseador().getApellido()
+                        : null,
                 solicitud.getMascota().getId(),
                 solicitud.getMascota().getNombre(),
                 solicitud.getTipoServicio().getId(),
@@ -35,7 +41,11 @@ public record SolicitudResponse(
                 solicitud.getEstado(),
                 solicitud.getDuracionHoras(),
                 solicitud.getDireccion(),
-                solicitud.getCreatedAt()
+                solicitud.getFechaHoraInicio(),
+                solicitud.getIniciadoEn(),
+                solicitud.getFinalizadoEn(),
+                solicitud.getCreatedAt(),
+                calificada
         );
     }
 }

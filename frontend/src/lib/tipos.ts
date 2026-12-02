@@ -27,6 +27,7 @@ export interface Usuario {
   departamentoId: number;
   departamentoNombre: string;
   activo: boolean;
+  emailVerificado: boolean;
   createdAt: string;
 }
 
@@ -41,6 +42,9 @@ export interface Paseador {
   experienciaAnios: number;
   descripcion: string | null;
   disponible: boolean;
+  /** Promedio de 1 a 5 (0 si todavía no tiene reseñas). */
+  promedioCalificaciones: number;
+  cantidadCalificaciones: number;
 }
 
 export interface Mascota {
@@ -57,6 +61,11 @@ export interface ErrorResponse {
   codigo: string;
   mensaje: string;
   timestamp: string;
+}
+
+/** Respuesta con un único mensaje para mostrar (registro, verificación de mail). */
+export interface MensajeResponse {
+  mensaje: string;
 }
 
 export interface AuthResponse {
@@ -116,7 +125,49 @@ export interface Solicitud {
   estado: EstadoSolicitud;
   duracionHoras: number | null;
   direccion: string | null;
+  /** Hora local sin zona ("2026-12-03T10:00:00"). Es null en las solicitudes anteriores al calendario. */
+  fechaHoraInicio: string | null;
+  /** Momento real en que el paseador inició y finalizó el paseo (hora local sin zona). */
+  iniciadoEn: string | null;
+  finalizadoEn: string | null;
   createdAt: string;
+  /** true si el dueño ya calificó este servicio. */
+  calificada: boolean;
+}
+
+export type TipoBloqueo = "DOMINGO" | "FERIADO" | "OCUPADO";
+
+/** Día en el que no se puede pedir turno, con el motivo. */
+export interface DiaBloqueado {
+  fecha: string;
+  tipo: TipoBloqueo;
+  motivo: string;
+}
+
+/** Un mes del calendario del dueño. */
+export interface DiasDisponibles {
+  /** Primer día en que se puede reservar (hoy), "AAAA-MM-DD". */
+  reservaDesde: string;
+  /** Último día en que se puede reservar (hoy + 60 días). */
+  reservaHasta: string;
+  /** Días del mes con al menos un horario libre. */
+  disponibles: string[];
+  /** Domingos, feriados y días en que el paseador ya tiene una solicitud (solo dentro de la ventana de reserva). */
+  bloqueados: DiaBloqueado[];
+}
+
+/** Franja semanal que se repite: "lunes de 09:00 a 13:00". diaSemana: 1 = lunes ... 7 = domingo. */
+export interface FranjaHoraria {
+  id: number;
+  diaSemana: number;
+  horaDesde: string;
+  horaHasta: string;
+}
+
+export interface FranjaRequest {
+  diaSemana: number;
+  horaDesde: string;
+  horaHasta: string;
 }
 
 export interface CrearSolicitudRequest {
@@ -125,4 +176,33 @@ export interface CrearSolicitudRequest {
   tipoServicioId: number;
   duracionHoras?: number;
   direccion?: string;
+  /** Hora local de Mendoza, SIN zona y sin "Z": "2026-12-03T10:00". */
+  fechaHoraInicio: string;
+}
+
+// ---------- Calificaciones ----------
+
+export interface Calificacion {
+  id: number;
+  solicitudId: number;
+  duenoId: number;
+  duenoNombre: string;
+  paseadorId: number;
+  paseadorNombre: string;
+  puntaje: number;
+  comentario: string | null;
+  createdAt: string;
+}
+
+/** Reseñas de un paseador con su promedio. */
+export interface CalificacionesPaseador {
+  paseadorId: number;
+  promedio: number;
+  cantidad: number;
+  calificaciones: Calificacion[];
+}
+
+export interface CrearCalificacionRequest {
+  puntaje: number;
+  comentario?: string;
 }

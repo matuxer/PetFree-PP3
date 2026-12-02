@@ -38,9 +38,38 @@ docker compose watch
 
 - Frontend: [http://localhost:3000](http://localhost:3000)
 - Backend / API: [http://localhost:8080/api](http://localhost:8080/api)
+- Mails de desarrollo (Mailpit): [http://localhost:8025](http://localhost:8025) — ver sección *Email* abajo
 - Base de datos: expuesta en `localhost:5433` (no el 5432 estándar — ver nota abajo) para conectarse con DBeaver, psql, etc.
 
 > **Nota sobre el puerto de la base:** en `compose.override.yaml` el puerto del host quedó en `5433:5432` en vez del 5432 default, porque es común tener un Postgres local ya escuchando en 5432. Si a alguno del equipo le pasa lo mismo con el 8080 (backend) o el 3000 (frontend), la solución es la misma: cambiar el puerto **del lado del host** en `compose.override.yaml` (`"puerto-host:puerto-contenedor"`), nunca el del contenedor — la comunicación entre servicios de Docker (`backend` ↔ `db`) sigue funcionando puertas adentro de la red interna, sin importar qué haya publicado hacia afuera.
+
+## Email
+
+Al registrarse, cada usuario recibe un mail para verificar su cuenta (no puede iniciar sesión hasta hacer clic en el link), y cada cambio de estado de una solicitud le avisa por mail a la otra parte.
+
+- **En desarrollo no sale ningún mail real.** Todos quedan atrapados en **Mailpit**, que levanta solo con `docker compose watch`. La bandeja se ve en [http://localhost:8025](http://localhost:8025): ahí está el link de verificación de cada usuario que se registra.
+- Las variables están en `.env.example`, sección *Email* (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS`, `MAIL_REMITENTE`, `FRONTEND_URL`). Si no están en tu `.env`, se usan los valores de desarrollo (Mailpit), así que un `.env` viejo sigue funcionando.
+- **En un servidor real** se pone un SMTP de verdad (por ejemplo Brevo, que tiene plan gratuito): `MAIL_HOST`, `MAIL_PORT` (587), `MAIL_USERNAME` y `MAIL_PASSWORD` del proveedor, `MAIL_SMTP_AUTH=true` y `MAIL_SMTP_STARTTLS=true`, y `FRONTEND_URL` con la URL pública del frontend. Las credenciales van **solo** en `.env`, que nunca se commitea.
+- Si el servidor de mail no responde, la aplicación sigue funcionando: el envío es asíncrono, espera como máximo 5 segundos y el error queda en `docker compose logs backend`.
+
+## Preparar la demo
+
+**Atajo:** con la base vacía, `bash scripts/cargar-datos-demo.sh` carga 5 paseadores con horarios, 5 dueños con mascotas, solicitudes en distintos estados y reseñas. La contraseña de todos es `petfree123`. Si preferís armarlo a mano:
+
+1. Registrar un **paseador** y un **dueño** desde `/registro` y verificar los dos mails en Mailpit ([http://localhost:8025](http://localhost:8025)).
+2. Con el paseador, cargar horarios en **Mi disponibilidad** (por ejemplo, lunes a sábado de 08:00 a 20:00).
+3. Con el dueño, cargar una mascota y pedir un turno desde la ficha del paseador.
+4. Aceptar (paseador) y confirmar (dueño).
+5. **Iniciar el paseo:** se habilita 15 minutos antes del turno. Para no esperar en la demo, mover el turno a "ahora" (cambiar `<id>` por el de la solicitud):
+
+   ```bash
+   docker compose exec db psql -U petuser -d petfree -c \
+     "UPDATE solicitudes_servicio SET fecha_hora_inicio = date_trunc('minute', now() AT TIME ZONE 'America/Argentina/Mendoza') WHERE id = <id>"
+   ```
+
+6. Finalizar (paseador) y calificar (dueño). El promedio aparece en el listado de paseadores y la reseña en su perfil.
+
+Cada paso manda un mail a la otra parte: se ven todos en Mailpit.
 
 ## Comandos que vas a usar seguido
 

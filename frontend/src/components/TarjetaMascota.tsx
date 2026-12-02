@@ -1,6 +1,7 @@
-import { estilos } from "@/lib/estilos";
 import type { Mascota } from "@/lib/tipos";
 import Iniciales from "./Iniciales";
+import Boton from "@/components/Boton";
+import Tarjeta from "@/components/Tarjeta";
 
 const NOMBRE_ESPECIE: Record<Mascota["especie"], string> = {
   PERRO: "Perro",
@@ -20,27 +21,26 @@ export default function TarjetaMascota({ mascota, onEditar, onEliminar }: Props)
   if (mascota.edadAnios !== null) detalles.push(mascota.edadAnios === 1 ? "1 año" : `${mascota.edadAnios} años`);
 
   return (
-    <article className={`${estilos.tarjeta} flex flex-col p-5`}>
-      <div className="flex items-center gap-3">
-        <Iniciales texto={mascota.nombre} />
-        <div className="min-w-0">
-          <h3 className="truncate font-semibold text-zinc-900">{mascota.nombre}</h3>
-          <p className="text-sm text-zinc-500">{detalles.join(" · ")}</p>
+  <Tarjeta como="article" className="flex flex-col p-5">
+    <div className="flex items-center gap-3">
+      <Iniciales texto={mascota.nombre} />
+      <div className="min-w-0">
+        <h3 className="truncate font-semibold text-zinc-900">{mascota.nombre}</h3>
+        <p className="text-sm text-zinc-500">{detalles.join(" · ")}</p>
         </div>
-      </div>
-
-      {mascota.observaciones && (
-        <p className="mt-4 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700">{mascota.observaciones}</p>
-      )}
-
-      <div className="mt-auto flex gap-2 pt-5">
-        <button type="button" onClick={onEditar} className={`${estilos.botonSecundario} flex-1`}>
-          Editar
-        </button>
-        <button type="button" onClick={onEliminar} className={`${estilos.botonPeligro} flex-1`}>
-          Eliminar
-        </button>
-      </div>
-    </article>
+    </div>
+    {mascota.observaciones && (
+      <p className="mt-4 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-700">{mascota.observaciones}</p>
+    )}
+    
+    <div className="mt-auto flex gap-2 pt-5">
+      <Boton variante="secundario" onClick={onEditar} className="flex-1">
+        Editar
+      </Boton>
+      <Boton variante="peligro" onClick={onEliminar} className="flex-1">
+        Eliminar
+      </Boton>
+    </div>
+  </Tarjeta>
   );
 }

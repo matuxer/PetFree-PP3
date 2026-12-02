@@ -12,11 +12,18 @@ public record PaseadorResponse(
         String departamentoOperativoNombre,
         int experienciaAnios,
         String descripcion,
-        boolean disponible
+        boolean disponible,
+        Double promedioCalificaciones,
+        Long cantidadCalificaciones
 ) {
 
-    public static PaseadorResponse desde(PaseadorPerfil perfil) {
+    public static PaseadorResponse desde(
+            PaseadorPerfil perfil,
+            Double promedioCalificaciones,
+            Long cantidadCalificaciones
+    ) {
         Usuario usuario = perfil.getUsuario();
+
         return new PaseadorResponse(
                 perfil.getId(),
                 usuario.getId(),
@@ -27,7 +34,9 @@ public record PaseadorResponse(
                 perfil.getDepartamentoOperativo().getNombre(),
                 perfil.getExperienciaAnios(),
                 perfil.getDescripcion(),
-                perfil.isDisponible()
+                perfil.isDisponible(),
+                promedioCalificaciones != null ? promedioCalificaciones : 0.0,
+                cantidadCalificaciones != null ? cantidadCalificaciones : 0L
         );
     }
 }

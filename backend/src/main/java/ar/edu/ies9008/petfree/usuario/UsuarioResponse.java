@@ -12,6 +12,7 @@ public record UsuarioResponse(
         Long departamentoId,
         String departamentoNombre,
         boolean activo,
+        boolean emailVerificado,
         LocalDateTime createdAt
 ) {
 
@@ -26,6 +27,7 @@ public record UsuarioResponse(
                 usuario.getDepartamento().getId(),
                 usuario.getDepartamento().getNombre(),
                 usuario.isActivo(),
+                usuario.isEmailVerificado(),
                 usuario.getCreatedAt()
         );
     }

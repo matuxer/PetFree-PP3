@@ -8,19 +8,39 @@ import {
   aceptarSolicitud,
   cancelarSolicitud,
   confirmarSolicitud,
+  finalizarSolicitud,
+  iniciarSolicitud,
   listarMisSolicitudes,
   listarSolicitudesRecibidas,
   rechazarSolicitud,
 } from "@/lib/api";
-import { estilos } from "@/lib/estilos";
 import type { Solicitud } from "@/lib/tipos";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import EstadoCarga from "@/components/EstadoCarga";
 import EstadoError from "@/components/EstadoError";
 import EstadoVacio from "@/components/EstadoVacio";
-import TarjetaSolicitud from "@/components/TarjetaSolicitud";
+import TarjetaSolicitud, { type Accion } from "@/components/TarjetaSolicitud";
+import Boton, { clasesBoton } from "@/components/Boton";
+import Modal from "@/components/Modal";
+import FormularioCalificacion from "@/components/FormularioCalificacion";
+import { useToast } from "@/components/ToastProvider";
 
-type Accion = "aceptar" | "rechazar" | "confirmar" | "cancelar";
+/** Acciones que van directo al backend (calificar abre un formulario aparte). */
+type AccionDirecta = Exclude<Accion, "calificar">;
+
+interface Confirmacion {
+  solicitud: Solicitud;
+  accion: "rechazar" | "cancelar";
+}
+
+const MENSAJE_EXITO: Record<AccionDirecta, string> = {
+  aceptar: "Solicitud aceptada",
+  rechazar: "Solicitud rechazada",
+  confirmar: "Solicitud confirmada",
+  cancelar: "Solicitud cancelada",
+  iniciar: "Paseo iniciado",
+  finalizar: "Paseo finalizado",
+};
 
 export default function SolicitudesPage() {
   const usuario = useUsuarioActual();
@@ -30,6 +50,9 @@ export default function SolicitudesPage() {
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [idEnAccion, setIdEnAccion] = useState<number | null>(null);
+  const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null);
+  const [aCalificar, setACalificar] = useState<Solicitud | null>(null);
+  const { mostrarToast } = useToast();
 
   useEffect(() => {
     let vigente = true;
@@ -49,10 +72,34 @@ export default function SolicitudesPage() {
     };
   }, [esPaseador]);
 
-  async function manejarAccion(solicitud: Solicitud, accion: Accion) {
-    if (accion === "rechazar" && !confirm("¿Rechazar esta solicitud?")) return;
-    if (accion === "cancelar" && !confirm("¿Cancelar esta solicitud?")) return;
+  function manejarAccion(solicitud: Solicitud, accion: Accion) {
+    if (accion === "calificar") {
+      setACalificar(solicitud);
+      return;
+    }
+    if (accion === "rechazar" || accion === "cancelar") {
+      setConfirmacion({ solicitud, accion });
+      return;
+    }
+    ejecutarAccion(solicitud, accion);
+  }
 
+  function confirmarAccion() {
+    if (!confirmacion) return;
+    const { solicitud, accion } = confirmacion;
+    setConfirmacion(null);
+    ejecutarAccion(solicitud, accion);
+  }
+
+  function marcarCalificada() {
+    if (!aCalificar) return;
+    const id = aCalificar.id;
+    setACalificar(null);
+    setSolicitudes((actuales) => actuales?.map((s) => (s.id === id ? { ...s, calificada: true } : s)) ?? actuales);
+    mostrarToast("¡Gracias por tu calificación!");
+  }
+
+  async function ejecutarAccion(solicitud: Solicitud, accion: AccionDirecta) {
     setError(null);
     setIdEnAccion(solicitud.id);
     try {
@@ -70,8 +117,15 @@ export default function SolicitudesPage() {
         case "cancelar":
           actualizada = await cancelarSolicitud(solicitud.id);
           break;
+        case "iniciar":
+          actualizada = await iniciarSolicitud(solicitud.id);
+          break;
+        case "finalizar":
+          actualizada = await finalizarSolicitud(solicitud.id);
+          break;
       }
       setSolicitudes((actuales) => actuales?.map((s) => (s.id === actualizada.id ? actualizada : s)) ?? actuales);
+      mostrarToast(MENSAJE_EXITO[accion]);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "No se pudo completar la acción.");
       // La otra parte pudo haber cambiado el estado (por ejemplo, un 409): se trae la lista actualizada.
@@ -123,7 +177,7 @@ export default function SolicitudesPage() {
         }
       >
         {!esPaseador && (
-          <Link href="/paseadores" className={estilos.botonPrimario}>
+          <Link href="/paseadores" className={clasesBoton("primario")}>
             Nueva solicitud
           </Link>
         )}
@@ -144,9 +198,9 @@ export default function SolicitudesPage() {
           <div className="space-y-8">
             <section className="space-y-3">
               <h2 className="text-sm font-semibold text-zinc-900">
-                En curso <span className="font-normal text-zinc-400">({activas.length})</span>
+                Activas <span className="font-normal text-zinc-400">({activas.length})</span>
               </h2>
-              {activas.length === 0 ? <EstadoVacio mensaje="No hay solicitudes en curso." /> : grilla(activas)}
+              {activas.length === 0 ? <EstadoVacio mensaje="No hay solicitudes activas." /> : grilla(activas)}
             </section>
 
             {historial.length > 0 && (
@@ -160,6 +214,38 @@ export default function SolicitudesPage() {
           </div>
         )
       )}
+
+      <Modal
+        abierto={confirmacion !== null}
+        titulo={confirmacion?.accion === "rechazar" ? "Rechazar solicitud" : "Cancelar solicitud"}
+        onCerrar={() => setConfirmacion(null)}
+      >
+        <p className="text-sm text-zinc-600">
+          ¿Seguro que querés {confirmacion?.accion === "rechazar" ? "rechazar" : "cancelar"} la solicitud de{" "}
+          <strong>{confirmacion?.solicitud.tipoServicioNombre}</strong> para{" "}
+          <strong>{confirmacion?.solicitud.mascotaNombre}</strong>?
+        </p>
+
+        <div className="flex justify-end gap-2">
+          <Boton variante="secundario" onClick={() => setConfirmacion(null)}>
+            Volver
+          </Boton>
+          <Boton variante="peligro" onClick={confirmarAccion}>
+            {confirmacion?.accion === "rechazar" ? "Sí, rechazar" : "Sí, cancelar"}
+          </Boton>
+        </div>
+      </Modal>
+
+      <Modal abierto={aCalificar !== null} titulo="Calificar servicio" onCerrar={() => setACalificar(null)}>
+        {aCalificar && (
+          <FormularioCalificacion
+            key={aCalificar.id}
+            solicitud={aCalificar}
+            onCalificada={marcarCalificada}
+            onCancelar={() => setACalificar(null)}
+          />
+        )}
+      </Modal>
     </div>
   );
 }

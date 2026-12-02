@@ -1,10 +1,11 @@
-import { estilos } from "@/lib/estilos";
-import { formatearDuracion, formatearFecha } from "@/lib/formato";
+import { formatearDuracion, formatearFecha, formatearTurno } from "@/lib/formato";
 import type { Rol, Solicitud } from "@/lib/tipos";
 import EstadoSolicitudBadge from "./EstadoSolicitudBadge";
 import PasosSolicitud from "./PasosSolicitud";
+import Boton from "./Boton";
+import Tarjeta from "./Tarjeta";
 
-type Accion = "aceptar" | "rechazar" | "confirmar" | "cancelar";
+export type Accion = "aceptar" | "rechazar" | "confirmar" | "cancelar" | "iniciar" | "finalizar" | "calificar";
 
 interface Props {
   solicitud: Solicitud;
@@ -22,7 +23,20 @@ function siguientePaso(solicitud: Solicitud, rol: Rol): string | null {
     return rol === "DUENO" ? "El paseador aceptó. Confirmá para cerrar el servicio." : "Esperando la confirmación del dueño.";
   }
   if (solicitud.estado === "CONFIRMADO_DUENO") {
-    return "Servicio confirmado por ambas partes.";
+    if (rol !== "PASEADOR") return "Servicio confirmado por ambas partes.";
+    if (!solicitud.fechaHoraInicio) return "Servicio confirmado. Ya podés iniciar el paseo.";
+    // El backend habilita el inicio 15 minutos antes del turno.
+    const habilitaDesde = new Date(new Date(solicitud.fechaHoraInicio).getTime() - 15 * 60 * 1000);
+    return `Servicio confirmado. Podés iniciar el paseo desde el ${formatearTurno(habilitaDesde)} h.`;
+  }
+  if (solicitud.estado === "EN_CURSO") {
+    return "Paseo en curso.";
+  }
+  if (solicitud.estado === "FINALIZADO") {
+    if (rol === "DUENO") {
+      return solicitud.calificada ? "Ya calificaste este servicio." : "Paseo finalizado. ¡Dejá tu calificación!";
+    }
+    return "Paseo finalizado.";
   }
   return null;
 }
@@ -36,11 +50,15 @@ export default function TarjetaSolicitud({ solicitud, rol, actuando, onAccion }:
   const puedeCancelar =
     (rol === "DUENO" && (solicitud.estado === "PENDIENTE_PASEADOR" || solicitud.estado === "ACEPTADO_PASEADOR")) ||
     (rol === "PASEADOR" && solicitud.estado === "ACEPTADO_PASEADOR");
-  const hayAcciones = puedeAceptarORechazar || puedeConfirmar || puedeCancelar;
+  const puedeIniciar = rol === "PASEADOR" && solicitud.estado === "CONFIRMADO_DUENO";
+  const puedeFinalizar = rol === "PASEADOR" && solicitud.estado === "EN_CURSO";
+  const puedeCalificar = rol === "DUENO" && solicitud.estado === "FINALIZADO" && !solicitud.calificada;
+  const hayAcciones =
+    puedeAceptarORechazar || puedeConfirmar || puedeCancelar || puedeIniciar || puedeFinalizar || puedeCalificar;
   const mensaje = siguientePaso(solicitud, rol);
 
   return (
-    <article className={`${estilos.tarjeta} flex flex-col`}>
+    <Tarjeta como="article" className="flex flex-col">
       <div className="space-y-4 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -67,6 +85,24 @@ export default function TarjetaSolicitud({ solicitud, rol, actuando, onAccion }:
               <dd className="text-right font-medium text-zinc-900">{solicitud.direccion}</dd>
             </div>
           )}
+          {solicitud.fechaHoraInicio && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-zinc-500">Turno</dt>
+              <dd className="text-right font-medium text-zinc-900">{formatearTurno(solicitud.fechaHoraInicio)} h</dd>
+            </div>
+          )}
+          {solicitud.iniciadoEn && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-zinc-500">Inició</dt>
+              <dd className="text-right text-zinc-700">{formatearTurno(solicitud.iniciadoEn)} h</dd>
+            </div>
+          )}
+          {solicitud.finalizadoEn && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-zinc-500">Terminó</dt>
+              <dd className="text-right text-zinc-700">{formatearTurno(solicitud.finalizadoEn)} h</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <dt className="text-zinc-500">Creada</dt>
             <dd className="text-right text-zinc-700">{formatearFecha(solicitud.createdAt)}</dd>
@@ -84,30 +120,48 @@ export default function TarjetaSolicitud({ solicitud, rol, actuando, onAccion }:
             <div className="flex flex-wrap gap-2">
               {puedeAceptarORechazar && (
                 <>
-                  <button type="button" disabled={actuando} onClick={() => onAccion("aceptar")} className={estilos.botonPrimario}>
+                  <Boton disabled={actuando} onClick={() => onAccion("aceptar")}>
                     Aceptar
-                  </button>
-                  <button type="button" disabled={actuando} onClick={() => onAccion("rechazar")} className={estilos.botonPeligro}>
+                  </Boton>
+                  <Boton variante="peligro" disabled={actuando} onClick={() => onAccion("rechazar")}>
                     Rechazar
-                  </button>
+                  </Boton>
                 </>
               )}
 
               {puedeConfirmar && (
-                <button type="button" disabled={actuando} onClick={() => onAccion("confirmar")} className={estilos.botonPrimario}>
+                <Boton disabled={actuando} onClick={() => onAccion("confirmar")}>
                   Confirmar
-                </button>
+                </Boton>
+              )}
+
+              {puedeIniciar && (
+                <Boton disabled={actuando} onClick={() => onAccion("iniciar")}>
+                  Iniciar paseo
+                </Boton>
+              )}
+
+              {puedeFinalizar && (
+                <Boton disabled={actuando} onClick={() => onAccion("finalizar")}>
+                  Finalizar paseo
+                </Boton>
+              )}
+
+              {puedeCalificar && (
+                <Boton disabled={actuando} onClick={() => onAccion("calificar")}>
+                  Calificar
+                </Boton>
               )}
 
               {puedeCancelar && (
-                <button type="button" disabled={actuando} onClick={() => onAccion("cancelar")} className={estilos.botonPeligro}>
+                <Boton variante="peligro" disabled={actuando} onClick={() => onAccion("cancelar")}>
                   Cancelar solicitud
-                </button>
+                </Boton>
               )}
             </div>
           )}
         </div>
       )}
-    </article>
+    </Tarjeta>
   );
 }

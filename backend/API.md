@@ -4,8 +4,8 @@ URL base (desde el navegador): `http://localhost:8080/api`
 
 - JSON en `camelCase`, fechas en ISO 8601 (`2026-09-18T14:30:00`).
 - Los ejemplos usan `curl`. Siempre con `Content-Type: application/json` cuando hay body.
-- **Autenticación:** JWT en la cabecera `Authorization: Bearer <token>`. El token se obtiene con `POST /api/auth/login` o `POST /api/auth/register` y vence a las 24 horas (ver [Módulo 3 — Autenticación](#módulo-3--autenticación)).
-- **Quién puede qué:** son públicos `POST /api/auth/register`, `POST /api/auth/login` y los `GET` de `/api/departamentos` y `/api/tipos-servicio`. **Todo `/api/usuarios`** y los `POST`/`PUT`/`DELETE` de departamentos, tipos de servicio y paseadores son solo para `ADMIN`. Todo `/api/mascotas` es solo para `DUENO`, y solo sobre las mascotas propias. Las solicitudes exigen `DUENO`, `PASEADOR` o `ADMIN` según la acción (ver [Módulo 7](#módulo-7--solicitudes-de-servicio)). Los `GET` de paseadores exigen token de cualquier rol.
+- **Autenticación:** JWT en la cabecera `Authorization: Bearer <token>`. El token se obtiene con `POST /api/auth/login` (después de verificar el mail) y vence a las 24 horas (ver [Módulo 3 — Autenticación](#módulo-3--autenticación)).
+- **Quién puede qué:** son públicos `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/verificar`, `POST /api/auth/reenviar-verificacion`, `GET /api/calificaciones/paseador/{id}` y los `GET` de `/api/departamentos` y `/api/tipos-servicio`. **Todo `/api/usuarios`** y los `POST`/`PUT`/`DELETE` de departamentos, tipos de servicio y paseadores son solo para `ADMIN`. Todo `/api/mascotas` es solo para `DUENO`, y solo sobre las mascotas propias. Las solicitudes exigen `DUENO`, `PASEADOR` o `ADMIN` según la acción (ver [Módulo 7](#módulo-7--solicitudes-de-servicio)). Los `GET` de paseadores exigen token de cualquier rol.
 - Los ejemplos con `curl` de los módulos 1 y 2 están escritos sin token: donde el endpoint no es público hay que agregar `-H "Authorization: Bearer $TOKEN"`.
 
 ## Índice
@@ -13,11 +13,13 @@ URL base (desde el navegador): `http://localhost:8080/api`
 - [Convenciones generales](#convenciones-generales) — formato de error, códigos HTTP y listados
 - [Módulo 1 — Departamentos](#módulo-1--departamentos) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE`
 - [Módulo 2 — Usuarios](#módulo-2--usuarios) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
-- [Módulo 3 — Autenticación](#módulo-3--autenticación) — `POST` register · `POST` login · `GET` me
+- [Módulo 3 — Autenticación](#módulo-3--autenticación) — `POST` register · `POST` verificar · `POST` reenviar-verificacion · `POST` login · `GET` me
 - [Módulo 4 — Tipos de Servicio](#módulo-4--tipos-de-servicio) — `GET` listar · `GET` por id (públicos) · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
 - [Módulo 5 — Paseadores](#módulo-5--paseadores) — `GET` listar (filtro RF1) · `GET` por id · `POST` · `PUT` · `DELETE` (solo `ADMIN`)
 - [Módulo 6 — Mascotas](#módulo-6--mascotas) — `GET` listar · `GET` por id · `POST` · `PUT` · `DELETE` (solo `DUENO`, solo propias)
 - [Módulo 7 — Solicitudes de servicio](#módulo-7--solicitudes-de-servicio) — `GET` todas (`ADMIN`) · `POST` crear · `GET` mías/recibidas/por id · `PUT` (dueño, solo pendiente) · `DELETE` (`ADMIN`) · `POST` aceptar/rechazar/confirmar/cancelar (Sprint 2)
+- [Módulo 8 — Disponibilidad y calendario](#módulo-8--disponibilidad-y-calendario) — `GET` franjas · `GET` días disponibles · `GET` horarios libres · `PUT` cargar franjas (`PASEADOR`)
+- [Módulo 9 — Ciclo del paseo y calificaciones](#módulo-9--ciclo-del-paseo-y-calificaciones) — `POST` iniciar/finalizar (`PASEADOR`) · `POST` calificar (`DUENO`) · `GET` reseñas de un paseador (público)
 
 | Módulo | Método | Ruta | Descripción |
 |---|---|---|---|
@@ -31,8 +33,10 @@ URL base (desde el navegador): `http://localhost:8080/api`
 | Usuarios | POST | `/api/usuarios` | Crear |
 | Usuarios | PUT | `/api/usuarios/{id}` | Actualizar |
 | Usuarios | DELETE | `/api/usuarios/{id}` | Desactivar (baja lógica) |
-| Auth | POST | `/api/auth/register` | Registrarse (público). Devuelve token |
-| Auth | POST | `/api/auth/login` | Iniciar sesión (público). Devuelve token |
+| Auth | POST | `/api/auth/register` | Registrarse (público). Manda el mail de verificación; **no** devuelve token |
+| Auth | POST | `/api/auth/verificar` | Verificar el mail con el token del link (público) |
+| Auth | POST | `/api/auth/reenviar-verificacion` | Pedir un link de verificación nuevo (público) |
+| Auth | POST | `/api/auth/login` | Iniciar sesión (público, solo con el mail verificado). Devuelve token |
 | Auth | GET | `/api/auth/me` | Usuario autenticado |
 | Tipos de Servicio | GET | `/api/tipos-servicio` | Listar (público) |
 | Tipos de Servicio | GET | `/api/tipos-servicio/{id}` | Obtener uno (público) |
@@ -60,6 +64,14 @@ URL base (desde el navegador): `http://localhost:8080/api`
 | Solicitudes | POST | `/api/solicitudes/{id}/rechazar` | Rechazar (`PASEADOR` destinatario) |
 | Solicitudes | POST | `/api/solicitudes/{id}/confirmar` | Confirmar (`DUENO`) |
 | Solicitudes | POST | `/api/solicitudes/{id}/cancelar` | Cancelar (dueño o paseador involucrados) |
+| Disponibilidad | GET | `/api/paseadores/{paseadorId}/disponibilidad` | Franjas semanales del paseador |
+| Disponibilidad | GET | `/api/paseadores/{paseadorId}/dias-disponibles` | Días del mes con horarios libres (calendario) |
+| Disponibilidad | GET | `/api/paseadores/{paseadorId}/horarios-libres` | Horas de inicio libres de un día |
+| Disponibilidad | PUT | `/api/paseadores/me/disponibilidad` | Reemplazar las franjas propias (`PASEADOR`) |
+| Ciclo del paseo | POST | `/api/solicitudes/{id}/iniciar` | Iniciar el paseo (`PASEADOR` asignado) |
+| Ciclo del paseo | POST | `/api/solicitudes/{id}/finalizar` | Finalizar el paseo (`PASEADOR` asignado) |
+| Calificaciones | POST | `/api/calificaciones/solicitud/{solicitudId}` | Calificar un servicio finalizado (`DUENO`) |
+| Calificaciones | GET | `/api/calificaciones/paseador/{paseadorId}` | Reseñas, promedio y cantidad de un paseador (público) |
 
 ---
 
@@ -85,6 +97,7 @@ Todos los errores devuelven el mismo formato:
 | 400 | `REGLA_NEGOCIO` | Duplicados (nombre, email) o violación de restricción de base de datos |
 | 401 | `NO_AUTORIZADO` | Falta el token, está vencido o alterado, el usuario fue dado de baja, o las credenciales del login son incorrectas |
 | 403 | `ACCESO_DENEGADO` | Token válido pero el rol no alcanza (ej. un dueño llamando a `/api/usuarios`) |
+| 403 | `EMAIL_NO_VERIFICADO` | Login con email y contraseña correctos, pero el mail todavía no se verificó |
 | 404 | `RECURSO_NO_ENCONTRADO` | El `id` (o el `departamentoId` referenciado) no existe |
 
 ## Códigos HTTP de éxito
@@ -278,6 +291,7 @@ Dueños, paseadores y administradores. **La contraseña nunca se devuelve** en n
 | `departamentoId` | number | Departamento de domicilio |
 | `departamentoNombre` | string | |
 | `activo` | boolean | `false` si fue dado de baja |
+| `emailVerificado` | boolean | `true` cuando el usuario hizo clic en el link del mail de verificación. Sin verificar no puede iniciar sesión |
 | `createdAt` | string | Fecha de creación (ISO 8601) |
 
 ## GET — Usuarios
@@ -505,7 +519,9 @@ curl -X DELETE http://localhost:8080/api/usuarios/1
 
 El token es un JWT (HS256) que vence a las **24 horas**. Contiene solo el id del usuario; el rol y si sigue activo se consultan en la base en cada petición, por eso dar de baja a un usuario lo deja afuera de inmediato aunque su token no haya vencido.
 
-**Objeto `AuthResponse`** (lo devuelven register y login)
+**Verificación de cuenta por mail.** Al registrarse, el usuario recibe un mail con un link a `{frontend}/verificar?token=...` y **no puede iniciar sesión hasta hacer clic**. El token vence a las **24 horas** y sirve **una sola vez**. Los usuarios que existían antes de esta funcionalidad y el admin inicial se consideran verificados. En desarrollo los mails quedan en Mailpit: [http://localhost:8025](http://localhost:8025).
+
+**Objeto `AuthResponse`** (lo devuelve login)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -514,7 +530,7 @@ El token es un JWT (HS256) que vence a las **24 horas**. Contiene solo el id del
 
 ### POST `/api/auth/register` — Registrarse
 
-**Para qué sirve:** que un dueño o paseador cree su cuenta y quede con sesión iniciada. Público.
+**Para qué sirve:** que un dueño o paseador cree su cuenta. Público. Crea el usuario sin verificar y le manda el mail de verificación. **Ya no devuelve token:** la sesión se inicia con `login` después de verificar.
 
 **Opciones (body JSON):** mismos campos y reglas que `POST /api/usuarios` (`nombre`, `apellido`, `email`, `password`, `telefono`, `rol`, `departamentoId`, `perfilPaseador`). El `rol` solo puede ser `DUENO` o `PASEADOR`.
 
@@ -549,22 +565,10 @@ curl -X POST http://localhost:8080/api/auth/register \
 
 **201 Created**
 ```json
-{
-  "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "usuario": {
-    "id": 1,
-    "nombre": "Lucía",
-    "apellido": "Gómez",
-    "email": "lucia@example.com",
-    "telefono": null,
-    "rol": "DUENO",
-    "departamentoId": 1,
-    "departamentoNombre": "Capital",
-    "activo": true,
-    "createdAt": "2026-09-21T21:10:00.123456"
-  }
-}
+{ "mensaje": "Te enviamos un mail a lucia@example.com para activar tu cuenta." }
 ```
+
+Si el servidor de mail no responde, el registro igual se completa (el envío es asíncrono y el error queda en el log); el usuario puede pedir otro link con `reenviar-verificacion`.
 
 **Errores:** los mismos que `POST /api/usuarios` (`400 VALIDACION`, `400 REGLA_NEGOCIO` por email repetido o rol `ADMIN`, `404` por departamento inexistente).
 
@@ -583,7 +587,7 @@ curl -X POST http://localhost:8080/api/auth/login \
   -d '{ "email": "lucia@example.com", "password": "clave1234" }'
 ```
 
-**200 OK:** `AuthResponse` (igual que el registro).
+**200 OK:** `AuthResponse`.
 
 **Errores**
 
@@ -591,6 +595,47 @@ curl -X POST http://localhost:8080/api/auth/login \
 |---|---|---|
 | 400 `VALIDACION` | Falta el email o la contraseña | `El email es obligatorio, La contraseña es obligatoria` |
 | 401 `NO_AUTORIZADO` | Email inexistente, contraseña incorrecta o usuario dado de baja | `Email o contraseña incorrectos` (siempre el mismo, para no revelar qué emails existen) |
+| 403 `EMAIL_NO_VERIFICADO` | Email y contraseña correctos, pero el mail todavía no se verificó | `Tenés que verificar tu email antes de iniciar sesión. Revisá tu bandeja de entrada.` Se controla **después** de la contraseña, para no revelar qué cuentas están sin verificar |
+
+### POST `/api/auth/verificar` — Verificar el mail
+
+**Para qué sirve:** activar la cuenta con el token del link del mail. Público. Lo llama la página `/verificar` del frontend.
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `token` | string | sí | El que viene en el link (`?token=...`) |
+
+```bash
+curl -X POST http://localhost:8080/api/auth/verificar \
+  -H "Content-Type: application/json" -d '{ "token": "a85e2bc5-3a7b-413e-adc8-f8ca83967640" }'
+```
+
+**200 OK:** `{ "mensaje": "Tu cuenta quedó verificada. Ya podés iniciar sesión." }`. Si la cuenta ya estaba verificada (por ejemplo, se recargó la página o se abrió el link otra vez) responde 200 con `Tu cuenta ya está verificada. Ya podés iniciar sesión.`
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta el token | `El token es obligatorio` |
+| 400 `REGLA_NEGOCIO` | El token no existe | `El link de verificación no es válido` |
+| 400 `REGLA_NEGOCIO` | El link fue reemplazado porque se pidió uno más nuevo | `Este link ya no es válido: pediste uno más nuevo. Usá el último mail que te llegó` |
+| 400 `REGLA_NEGOCIO` | Pasaron más de 24 horas | `El link venció. Pedí uno nuevo desde el inicio de sesión` |
+
+### POST `/api/auth/reenviar-verificacion` — Pedir un link nuevo
+
+**Para qué sirve:** mandar otro mail de verificación si no llegó o venció. Público. Invalida los links anteriores. Si al usuario se le mandó un mail hace menos de **1 minuto** no manda otro (evita que se use para llenarle la bandeja a alguien).
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `email` | string | sí | Formato de email |
+
+**200 OK — siempre la misma respuesta**, exista o no el mail, esté o no verificado:
+
+```json
+{ "mensaje": "Si el email está registrado y sin verificar, te enviamos un link nuevo." }
+```
+
+Si respondiera distinto según el caso, cualquiera podría averiguar qué mails están registrados.
 
 ### GET `/api/auth/me` — Usuario autenticado
 
@@ -715,6 +760,8 @@ El perfil de paseador se crea automáticamente al registrarse con `rol: "PASEADO
 | `experienciaAnios` | number | |
 | `descripcion` | string \| null | |
 | `disponible` | boolean | Siempre `true` en el listado. `GET /{id}` puede devolver `false` |
+| `promedioCalificaciones` | number | Promedio de las calificaciones recibidas (1 a 5). `0` si todavía no tiene. Se calcula con una consulta, no se guarda (ver [Módulo 9](#módulo-9--ciclo-del-paseo-y-calificaciones)) |
+| `cantidadCalificaciones` | number | Cantidad de calificaciones recibidas |
 
 ## GET — Paseadores
 
@@ -996,13 +1043,17 @@ Núcleo del Sprint 2: el pedido de un dueño hacia un paseador puntual, con dobl
 | `estado` | string | Ver máquina de estados más abajo |
 | `duracionHoras` | number \| null | Solo si el tipo de servicio `requiereDuracion`. Máximo 2 (RN1) |
 | `direccion` | string \| null | Solo si el tipo de servicio `requiereDireccion` (RN4) |
+| `fechaHoraInicio` | string \| null | Turno elegido, hora local de Mendoza sin zona (`2026-12-03T10:00:00`). `null` solo en solicitudes creadas antes del calendario |
+| `iniciadoEn` | string \| null | Cuándo el paseador inició el paseo (hora de Mendoza). `null` hasta que se inicia |
+| `finalizadoEn` | string \| null | Cuándo el paseador finalizó el paseo (hora de Mendoza). `null` hasta que se finaliza |
 | `createdAt` | string | Fecha de creación (ISO 8601) |
+| `calificada` | boolean | `true` si el dueño ya calificó el servicio |
 
-> No existe `fechaServicio`: el pedido es para atender lo antes posible, no se agenda para una fecha futura. Tampoco existe `motivo`/`motivoCancelacion`: rechazar y cancelar no llevan cuerpo.
+> El turno se elige entre los horarios libres del paseador (ver [Módulo 8](#módulo-8--disponibilidad-y-calendario)). No existe `motivo`/`motivoCancelacion`: rechazar y cancelar no llevan cuerpo.
 
 ## Máquina de estados
 
-Implementados en Sprint 2 (`PENDIENTE_PASEADOR`, `ACEPTADO_PASEADOR`, `CONFIRMADO_DUENO`, `CANCELADO`). `EN_CURSO` y `FINALIZADO` ya están reservados en la base (`CHECK` de `solicitudes_servicio`) para el Sprint 3, pero ningún endpoint los produce todavía.
+Están implementados todos los estados. `EN_CURSO` y `FINALIZADO` los producen `iniciar` y `finalizar` (ver [Módulo 9](#módulo-9--ciclo-del-paseo-y-calificaciones)). Cada transición le avisa por mail a la otra parte.
 
 | Estado origen | Acción | Quién | Estado destino |
 |---|---|---|---|
@@ -1011,8 +1062,10 @@ Implementados en Sprint 2 (`PENDIENTE_PASEADOR`, `ACEPTADO_PASEADOR`, `CONFIRMAD
 | `PENDIENTE_PASEADOR` | `POST .../cancelar` | Dueño (el paseador usa `rechazar`) | `CANCELADO` |
 | `ACEPTADO_PASEADOR` | `POST .../confirmar` | Dueño | `CONFIRMADO_DUENO` |
 | `ACEPTADO_PASEADOR` | `POST .../cancelar` | Dueño o paseador | `CANCELADO` |
+| `CONFIRMADO_DUENO` | `POST .../iniciar` | Paseador asignado (desde 15 minutos antes del turno) | `EN_CURSO` |
+| `EN_CURSO` | `POST .../finalizar` | Paseador asignado | `FINALIZADO` |
 
-Cualquier otra combinación (incluido volver a actuar sobre `CONFIRMADO_DUENO` o `CANCELADO`) devuelve `409 TRANSICION_INVALIDA`.
+Cualquier otra combinación (por ejemplo, finalizar sin haber iniciado, o volver a actuar sobre `FINALIZADO` o `CANCELADO`) devuelve `409 TRANSICION_INVALIDA`.
 
 ## POST — Crear
 
@@ -1029,19 +1082,20 @@ Requiere token de `DUENO`.
 | `tipoServicioId` | number | sí | |
 | `duracionHoras` | number | según el tipo | Obligatoria si `tipoServicio.requiereDuracion`. Mayor a 0 y hasta 2 (RN1) |
 | `direccion` | string | según el tipo | Obligatoria si `tipoServicio.requiereDireccion` (RN4). Máx. 200 caracteres |
+| `fechaHoraInicio` | string | sí | `"2026-12-03T10:00"`, hora local de Mendoza, **sin `Z`**. Tiene que ser futura y dentro de los próximos 60 días, no caer domingo ni feriado, entrar completa en una franja del paseador, y el paseador no puede tener otra solicitud ese día (ver [Módulo 8](#módulo-8--disponibilidad-y-calendario)) |
 
 **Ejemplo de uso (Paseo)**
 ```bash
 curl -X POST http://localhost:8080/api/solicitudes \
   -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
-  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 1, "duracionHoras": 1.5 }'
+  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 1, "duracionHoras": 1.5, "fechaHoraInicio": "2026-12-03T10:00" }'
 ```
 
 **Ejemplo de uso (Peluquería/Veterinaria)**
 ```bash
 curl -X POST http://localhost:8080/api/solicitudes \
   -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
-  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 2, "direccion": "San Martín 123" }'
+  -d '{ "paseadorId": 6, "mascotaId": 3, "tipoServicioId": 2, "direccion": "San Martín 123", "fechaHoraInicio": "2026-12-03T15:00" }'
 ```
 
 **201 Created**
@@ -1060,7 +1114,11 @@ curl -X POST http://localhost:8080/api/solicitudes \
   "estado": "PENDIENTE_PASEADOR",
   "duracionHoras": 1.5,
   "direccion": null,
-  "createdAt": "2026-09-28T22:33:55.266976"
+  "fechaHoraInicio": "2026-12-03T10:00:00",
+  "iniciadoEn": null,
+  "finalizadoEn": null,
+  "createdAt": "2026-09-28T22:33:55.266976",
+  "calificada": false
 }
 ```
 
@@ -1068,7 +1126,14 @@ curl -X POST http://localhost:8080/api/solicitudes \
 
 | HTTP | Caso | Respuesta |
 |---|---|---|
-| 400 `VALIDACION` | Falta `paseadorId`, `mascotaId` o `tipoServicioId`, o `duracionHoras` ≤ 0 | Mensaje del campo correspondiente |
+| 400 `VALIDACION` | Falta `paseadorId`, `mascotaId`, `tipoServicioId` o `fechaHoraInicio`, o `duracionHoras` ≤ 0 | Mensaje del campo correspondiente |
+| 400 `REGLA_NEGOCIO` | La fecha y hora ya pasaron | `El horario elegido ya pasó` |
+| 400 `REGLA_NEGOCIO` | La fecha está a más de 60 días | `Solo se pueden pedir turnos dentro de los próximos 60 días` |
+| 400 `REGLA_NEGOCIO` | El paseador tiene `disponible = false` | `El paseador no está disponible en este momento` |
+| 400 `REGLA_NEGOCIO` | La fecha es domingo | `No se atiende los domingos` |
+| 400 `REGLA_NEGOCIO` | La fecha es feriado o día no laborable | `No se atiende ese día: Navidad` |
+| 400 `REGLA_NEGOCIO` | El paseador ya tiene una solicitud ese día (en cualquier estado menos cancelada) | `El paseador ya tiene una solicitud ese día` |
+| 400 `REGLA_NEGOCIO` | El turno no entra completo en una franja del paseador ese día | `El paseador no atiende en ese día y horario` |
 | 400 `REGLA_NEGOCIO` | El `paseadorId` no corresponde a un usuario `PASEADOR` activo | `El usuario indicado no es un paseador activo` |
 | 400 `REGLA_NEGOCIO` | Falta `duracionHoras` en un tipo que la requiere | `La duración es obligatoria para este tipo de servicio` |
 | 400 `REGLA_NEGOCIO` | `duracionHoras` mayor a 2 (RN1) | `La duración del paseo no puede superar las 2 horas` |
@@ -1140,6 +1205,7 @@ curl -X PUT http://localhost:8080/api/solicitudes/3 \
 |---|---|---|
 | 400 `REGLA_NEGOCIO` | La solicitud ya no está pendiente | `Solo se puede modificar una solicitud pendiente de aceptación` |
 | 400 `REGLA_NEGOCIO` | Duración o dirección inválidas | Los mismos mensajes que al crear |
+| 400 `REGLA_NEGOCIO` | La nueva duración hace que el turno ya no entre en la franja (solo si la solicitud tiene `fechaHoraInicio`) | Los mismos mensajes de turno que al crear |
 | 403 `ACCESO_DENEGADO` | La solicitud es de otro dueño | `La solicitud no pertenece al usuario autenticado` |
 | 404 `RECURSO_NO_ENCONTRADO` | El `id` no existe | `No existe una solicitud con id 99` |
 
@@ -1159,6 +1225,8 @@ Requiere token de `PASEADOR`, y debe ser el paseador destinatario. Cuerpo vacío
 
 | HTTP | Caso | Respuesta |
 |---|---|---|
+| 400 `REGLA_NEGOCIO` | El paseador ya tiene otro paseo aceptado ese día (dos dueños pidieron el mismo día casi al mismo tiempo y ya aceptó el otro) | `Ya tenés un paseo aceptado ese día` |
+| 400 `REGLA_NEGOCIO` | El horario de la solicitud ya pasó (conviene rechazarla) | `El horario de esta solicitud ya pasó` |
 | 403 `ACCESO_DENEGADO` | La solicitud no fue dirigida a este paseador | `La solicitud no está dirigida al paseador autenticado` |
 | 409 `TRANSICION_INVALIDA` | El estado actual no es `PENDIENTE_PASEADOR` | `No se puede aceptar una solicitud en estado X` |
 
@@ -1197,4 +1265,266 @@ Requiere token, sin rol fijo: puede llamarlo el dueño o el paseador, pero con u
 
 ---
 
-**Próximo (Sprint 3, no implementado):** iniciar/finalizar el servicio y las actualizaciones de estado cada 30 minutos (RF5, RF7). Propuesta completa en `PROYECTO.md`, sección 7.10 — antes de codear hay que confirmarla con el equipo, sobre todo la tolerancia de la alerta.
+# Módulo 8 — Disponibilidad y calendario
+
+El paseador carga sus horarios **semanales** (se repiten todas las semanas: "lunes de 09:00 a 13:00") y el dueño, al pedir un servicio, elige un día y un horario libre. Los turnos se ofrecen **cada 30 minutos** y todo el cálculo se hace en el backend, para que la regla viva en un solo lugar.
+
+- Las horas son **hora local de Mendoza**, sin zona horaria: `"2026-12-03T10:00"`. El backend valida "¿ya pasó?" con el reloj de Mendoza (los contenedores corren en UTC).
+- **Ojo con el id:** en estas rutas `{paseadorId}` es el id del **usuario** paseador (el `usuarioId` de [Módulo 5](#módulo-5--paseadores)), el mismo que usan las solicitudes. No es el id del perfil.
+- Los `GET` exigen token de cualquier rol. El `PUT` es solo para `PASEADOR` y siempre opera sobre las franjas propias.
+
+## Reglas del calendario
+
+**Ventana de reserva: 60 días.** Solo se puede pedir turno de hoy a hoy + 60 días, ambos incluidos. Los días fuera de esa ventana no aparecen como disponibles ni como bloqueados. La ventana se mueve cada día.
+
+**Días bloqueados** (no se puede pedir turno, aunque el paseador tenga una franja ese día):
+
+| Tipo | Cuándo | Motivo que se muestra |
+|---|---|---|
+| `DOMINGO` | Todos los domingos | `Domingo` |
+| `FERIADO` | Feriados nacionales, días no laborables y el feriado provincial de Mendoza | El nombre del feriado, por ejemplo `Navidad` |
+| `OCUPADO` | El paseador ya tiene una solicitud ese día | `Paseador ocupado` |
+
+- **Feriados.** Los fijos y los trasladables (Ley 27.399) se **calculan** para cualquier año, igual que Carnaval, Jueves Santo y Viernes Santo. Se incluye el 25 de julio, feriado provincial de Mendoza (Ley 4.081). Lo único que se carga a mano son los **días no laborables con fines turísticos** ("puentes"): los fija el Poder Ejecutivo por resolución cada año y no se pueden deducir. Están en `PUENTES_TURISTICOS`, dentro de `Feriados.java`. **2026** está cargado. **2027 todavía no fue decretado**: cuando se publique la resolución hay que agregar sus fechas ahí.
+- **Un día, una solicitud.** Un paseador no puede tener dos solicitudes el mismo día. Cuentan las solicitudes en estado `PENDIENTE_PASEADOR`, `ACEPTADO_PASEADOR`, `CONFIRMADO_DUENO`, `EN_CURSO` y `FINALIZADO`. Las `CANCELADO` (rechazadas o canceladas) **no** bloquean el día, así que si el paseador rechaza una solicitud, el día vuelve a estar libre.
+- Como una solicitud pendiente ya bloquea el día, el segundo dueño ya no puede pedir ese día mientras el paseador no responda. Al aceptar se vuelve a controlar igual (ver abajo), por si dos pedidos entraron casi al mismo tiempo.
+
+**Objeto `Franja`**
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | number | Identificador |
+| `diaSemana` | number | `1` = lunes ... `6` = sábado. El `7` (domingo) no se admite |
+| `horaDesde` | string | `"HH:mm"` |
+| `horaHasta` | string | `"HH:mm"`. Siempre mayor que `horaDesde` |
+
+**Reglas de las franjas:** `horaDesde` < `horaHasta`; no puede haber franjas superpuestas el mismo día (dos franjas que solo se tocan, como 09:00-13:00 y 13:00-14:00, sí se aceptan); no se pueden cargar franjas los domingos; máximo 50 franjas. Los segundos se descartan.
+
+**Reglas del turno** (se aplican al crear una solicitud y al modificar su duración):
+
+- Tiene que ser futuro y estar dentro de los próximos 60 días.
+- No puede caer domingo ni feriado.
+- El paseador tiene que estar `disponible` (flag del perfil) y no tener otra solicitud ese día.
+- Tiene que entrar **completo** dentro de una franja de ese día de la semana.
+- Los servicios sin duración (peluquería, veterinaria) ocupan 1 hora.
+
+**Al aceptar** (`POST /api/solicitudes/{id}/aceptar`) se vuelve a controlar que el horario no haya pasado y que el paseador no tenga **otro paseo ya aceptado** (`ACEPTADO_PASEADOR`, `CONFIRMADO_DUENO`, `EN_CURSO` o `FINALIZADO`) ese día. Otra solicitud todavía pendiente no impide aceptar.
+
+## GET — Consultas
+
+### GET `/api/paseadores/{paseadorId}/disponibilidad` — Franjas del paseador
+
+Devuelve las franjas ordenadas por día y hora.
+
+```bash
+curl http://localhost:8080/api/paseadores/2/disponibilidad -H "Authorization: Bearer $TOKEN"
+```
+
+**200 OK**
+```json
+[
+  { "id": 1, "diaSemana": 1, "horaDesde": "09:00", "horaHasta": "13:00" },
+  { "id": 2, "diaSemana": 4, "horaDesde": "15:00", "horaHasta": "19:00" }
+]
+```
+
+**Errores:** `404 RECURSO_NO_ENCONTRADO` si el id no es de un paseador activo.
+
+### GET `/api/paseadores/{paseadorId}/dias-disponibles` — Un mes del calendario
+
+Alimenta el calendario del dueño. Devuelve los días del mes con **al menos un horario libre** para la duración pedida, los días **bloqueados** con su motivo y hasta cuándo se puede reservar. Si el paseador tiene `disponible = false`, `disponibles` y `bloqueados` vienen vacíos.
+
+| Parámetro | Obligatorio | Descripción |
+|---|---|---|
+| `mes` | sí | `AAAA-MM`, por ejemplo `2026-12` |
+| `duracion` | no | Horas del turno. Por defecto `1`. Mayor a 0 y hasta 2 |
+
+```bash
+curl "http://localhost:8080/api/paseadores/2/dias-disponibles?mes=2026-12&duracion=1" -H "Authorization: Bearer $TOKEN"
+```
+
+**200 OK**
+```json
+{
+  "reservaDesde": "2026-11-28",
+  "reservaHasta": "2027-01-27",
+  "disponibles": ["2026-12-02", "2026-12-09", "2026-12-14"],
+  "bloqueados": [
+    { "fecha": "2026-12-03", "tipo": "OCUPADO", "motivo": "Paseador ocupado" },
+    { "fecha": "2026-12-06", "tipo": "DOMINGO", "motivo": "Domingo" },
+    { "fecha": "2026-12-08", "tipo": "FERIADO", "motivo": "Inmaculada Concepción de María" }
+  ]
+}
+```
+
+Los días anteriores a `reservaDesde` y posteriores a `reservaHasta` no aparecen en ninguna de las dos listas. Un día que no está en ninguna lista es un día en que el paseador simplemente no atiende (sin franja) o ya no le quedan horarios libres.
+
+### GET `/api/paseadores/{paseadorId}/horarios-libres` — Horarios libres de un día
+
+Devuelve las horas de inicio posibles ese día, cada 30 minutos. Descarta los horarios que ya pasaron (si la fecha es hoy). Devuelve la lista vacía si el día está bloqueado, fuera de la ventana de 60 días o el paseador no está disponible.
+
+| Parámetro | Obligatorio | Descripción |
+|---|---|---|
+| `fecha` | sí | `AAAA-MM-DD`, por ejemplo `2026-12-03` |
+| `duracion` | no | Horas del turno. Por defecto `1`. Mayor a 0 y hasta 2 |
+
+```bash
+curl "http://localhost:8080/api/paseadores/2/horarios-libres?fecha=2026-12-09&duracion=1.5" -H "Authorization: Bearer $TOKEN"
+```
+
+**200 OK**
+```json
+["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]
+```
+
+**Errores (los dos `GET` de consulta)**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta `mes` / `fecha`, o el valor tiene formato inválido | `Falta el parámetro obligatorio 'fecha'` / `El parámetro 'fecha' tiene un valor inválido` |
+| 400 `REGLA_NEGOCIO` | `duracion` ≤ 0 o mayor a 2 | `La duración debe ser mayor a 0 y de hasta 2 horas` |
+| 404 `RECURSO_NO_ENCONTRADO` | El id no es de un paseador activo | `No existe un paseador con id 99` |
+
+## PUT — Cargar la disponibilidad
+
+### PUT `/api/paseadores/me/disponibilidad` — Reemplazar las franjas propias
+
+Requiere token de `PASEADOR`. **Reemplaza todas** las franjas del paseador autenticado por la lista que se envía (una lista vacía las borra todas). Devuelve las franjas guardadas, ordenadas.
+
+**Opciones (body JSON)**
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `franjas` | array | sí | Hasta 50 elementos. Puede ir vacío |
+| `franjas[].diaSemana` | number | sí | Entre 1 (lunes) y 6 (sábado) |
+| `franjas[].horaDesde` | string | sí | `"HH:mm"` |
+| `franjas[].horaHasta` | string | sí | `"HH:mm"`. Mayor que `horaDesde` |
+
+```bash
+curl -X PUT http://localhost:8080/api/paseadores/me/disponibilidad \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{ "franjas": [
+        { "diaSemana": 1, "horaDesde": "09:00", "horaHasta": "13:00" },
+        { "diaSemana": 4, "horaDesde": "15:00", "horaHasta": "19:00" }
+      ] }'
+```
+
+**200 OK:** la lista de `Franja` guardadas.
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta `franjas`, `diaSemana` fuera de 1-7, falta una hora o tiene formato inválido, más de 50 franjas | Mensaje del campo correspondiente |
+| 400 `REGLA_NEGOCIO` | `diaSemana` = 7 (domingo) | `Los domingos no se atiende: no se pueden cargar franjas ese día` |
+| 400 `REGLA_NEGOCIO` | `horaDesde` no es anterior a `horaHasta` | `El lunes: la hora de inicio tiene que ser anterior a la hora de fin` |
+| 400 `REGLA_NEGOCIO` | Dos franjas se superponen el mismo día | `Hay franjas superpuestas el martes` |
+| 403 `ACCESO_DENEGADO` | El token no es de un `PASEADOR` | `No tiene permiso para realizar esta acción` |
+
+---
+
+# Módulo 9 — Ciclo del paseo y calificaciones
+
+Cierra la máquina de estados: después de `CONFIRMADO_DUENO`, el paseador **inicia** el paseo (`EN_CURSO`) y lo **finaliza** (`FINALIZADO`). Con el servicio finalizado, el dueño lo **califica** de 1 a 5 una sola vez.
+
+```
+CONFIRMADO_DUENO --iniciar--> EN_CURSO --finalizar--> FINALIZADO --(dueño califica)
+```
+
+- Las horas (`iniciadoEn`, `finalizadoEn`) y la regla de los 15 minutos usan el **reloj de Mendoza**, igual que el calendario.
+- En la ruta de reseñas, `{paseadorId}` es el id del **usuario** paseador (`usuarioId`), no el id del perfil.
+- El promedio **no se guarda en una columna**: se calcula con `AVG(puntaje)` cada vez que se pide. Así siempre está al día y no hay que mantenerlo sincronizado.
+
+## POST — Iniciar y finalizar
+
+### POST `/api/solicitudes/{id}/iniciar` — Iniciar el paseo
+
+Requiere token de `PASEADOR`, y tiene que ser el paseador asignado. Cuerpo vacío. `CONFIRMADO_DUENO` → `EN_CURSO` y guarda `iniciadoEn`. Se habilita **15 minutos antes** de `fechaHoraInicio`. Las solicitudes sin fecha (anteriores al calendario) se pueden iniciar en cualquier momento.
+
+**200 OK:** la `Solicitud` actualizada.
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `REGLA_NEGOCIO` | Faltan más de 15 minutos para el turno | `Todavía no podés iniciar el paseo: se habilita 15 minutos antes del turno` |
+| 403 `ACCESO_DENEGADO` | La solicitud es de otro paseador | `La solicitud no está dirigida al paseador autenticado` |
+| 404 `RECURSO_NO_ENCONTRADO` | No existe la solicitud | `No existe una solicitud con id X` |
+| 409 `TRANSICION_INVALIDA` | El estado no es `CONFIRMADO_DUENO` | `No se puede iniciar una solicitud en estado X` |
+
+### POST `/api/solicitudes/{id}/finalizar` — Finalizar el paseo
+
+Requiere token de `PASEADOR`, y tiene que ser el paseador asignado. Cuerpo vacío. `EN_CURSO` → `FINALIZADO` y guarda `finalizadoEn`.
+
+**200 OK:** la `Solicitud` actualizada.
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 403 `ACCESO_DENEGADO` | La solicitud es de otro paseador | `La solicitud no está dirigida al paseador autenticado` |
+| 404 `RECURSO_NO_ENCONTRADO` | No existe la solicitud | `No existe una solicitud con id X` |
+| 409 `TRANSICION_INVALIDA` | El estado no es `EN_CURSO` (por ejemplo, finalizar sin haber iniciado) | `No se puede finalizar una solicitud en estado X` |
+
+## POST — Calificar
+
+### POST `/api/calificaciones/solicitud/{solicitudId}` — Calificar un servicio
+
+Requiere token de `DUENO`, y tiene que ser el dueño de la solicitud. La solicitud tiene que estar `FINALIZADO` y no tener calificación. La base lo garantiza también con un `UNIQUE` sobre `solicitud_id` y un `CHECK` de 1 a 5 sobre `puntaje`.
+
+**Opciones (body JSON)**
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `puntaje` | number | sí | Entero entre 1 y 5 |
+| `comentario` | string | no | Hasta 500 caracteres |
+
+```bash
+curl -X POST http://localhost:8080/api/calificaciones/solicitud/11 \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{ "puntaje": 5, "comentario": "Muy puntual y cariñosa con Firulais" }'
+```
+
+**201 Created:**
+
+```json
+{
+  "id": 1,
+  "solicitudId": 11,
+  "duenoId": 4,
+  "duenoNombre": "Juan Pérez",
+  "paseadorId": 6,
+  "paseadorNombre": "Martina Paseadora",
+  "puntaje": 5,
+  "comentario": "Muy puntual y cariñosa con Firulais",
+  "createdAt": "2026-12-02T13:45:10.123456"
+}
+```
+
+**Errores**
+
+| HTTP | Caso | Respuesta |
+|---|---|---|
+| 400 `VALIDACION` | Falta `puntaje`, es menor que 1 o mayor que 5, o el comentario supera 500 caracteres | Mensaje del campo correspondiente |
+| 400 `REGLA_NEGOCIO` | La solicitud ya tiene calificación | `Esta solicitud ya tiene una calificación` |
+| 403 `ACCESO_DENEGADO` | La solicitud es de otro dueño | `No tenés permiso para calificar esta solicitud` |
+| 403 `ACCESO_DENEGADO` | El token no es de un `DUENO` | `No tiene permiso para realizar esta acción` |
+| 404 `RECURSO_NO_ENCONTRADO` | No existe la solicitud | `No existe una solicitud con id X` |
+| 409 `TRANSICION_INVALIDA` | La solicitud no está `FINALIZADO` | `Solo se pueden calificar solicitudes finalizadas` |
+
+## GET — Reseñas
+
+### GET `/api/calificaciones/paseador/{paseadorId}` — Reseñas de un paseador
+
+Público (no requiere token). Devuelve el promedio, la cantidad y la lista de calificaciones, de la más nueva a la más vieja.
+
+```json
+{
+  "paseadorId": 6,
+  "promedio": 4.5,
+  "cantidad": 2,
+  "calificaciones": [ { "id": 2, "solicitudId": 14, "puntaje": 4, "comentario": null, "duenoNombre": "Ana Martínez", "...": "..." } ]
+}
+```
+
+Si el paseador no tiene calificaciones devuelve `promedio: 0`, `cantidad: 0` y la lista vacía.
