@@ -1,5 +1,6 @@
 package ar.edu.ies9008.petfree.solicitud;
 
+import ar.edu.ies9008.petfree.calificacion.CalificacionRepository;
 import ar.edu.ies9008.petfree.common.exception.AccesoDenegadoException;
 import ar.edu.ies9008.petfree.common.exception.RecursoNoEncontradoException;
 import ar.edu.ies9008.petfree.common.exception.ReglaNegocioException;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,21 +27,27 @@ import java.util.List;
 public class SolicitudService {
 
     private static final BigDecimal DURACION_MAXIMA_HORAS = new BigDecimal("2");
+    private static final long MINUTOS_ANTES_PARA_INICIAR = 15;
 
     private final SolicitudServicioRepository solicitudRepository;
     private final UsuarioRepository usuarioRepository;
     private final MascotaRepository mascotaRepository;
     private final TipoServicioRepository tipoServicioRepository;
     private final DisponibilidadService disponibilidadService;
+    private final CalificacionRepository calificacionRepository;
+    private final Clock reloj;
 
     public SolicitudService(SolicitudServicioRepository solicitudRepository, UsuarioRepository usuarioRepository,
                             MascotaRepository mascotaRepository, TipoServicioRepository tipoServicioRepository,
-                            DisponibilidadService disponibilidadService) {
+                            DisponibilidadService disponibilidadService, CalificacionRepository calificacionRepository,
+                            Clock reloj) {
         this.solicitudRepository = solicitudRepository;
         this.usuarioRepository = usuarioRepository;
         this.mascotaRepository = mascotaRepository;
         this.tipoServicioRepository = tipoServicioRepository;
         this.disponibilidadService = disponibilidadService;
+        this.calificacionRepository = calificacionRepository;
+        this.reloj = reloj;
     }
 
     public List<SolicitudResponse> listar() {
@@ -58,7 +67,7 @@ public class SolicitudService {
         if (!esDueno(solicitud, usuarioId) && !esPaseador(solicitud, usuarioId)) {
             throw new AccesoDenegadoException("No tiene permiso para ver esta solicitud");
         }
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse crear(CrearSolicitudRequest request, Long duenoId) {
@@ -90,7 +99,7 @@ public class SolicitudService {
         solicitud.setFechaHoraInicio(request.fechaHoraInicio());
 
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse actualizar(Long id, ActualizarSolicitudRequest request, Long duenoId) {
@@ -111,7 +120,7 @@ public class SolicitudService {
         }
 
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
     }
 
     public void eliminar(Long id) {
@@ -136,7 +145,7 @@ public class SolicitudService {
 
         solicitud.setEstado(EstadoSolicitud.ACEPTADO_PASEADOR);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse rechazar(Long id, Long paseadorId) {
@@ -149,7 +158,7 @@ public class SolicitudService {
         }
         solicitud.setEstado(EstadoSolicitud.CANCELADO);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse confirmar(Long id, Long duenoId) {
@@ -162,7 +171,45 @@ public class SolicitudService {
         }
         solicitud.setEstado(EstadoSolicitud.CONFIRMADO_DUENO);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
+    }
+
+    public SolicitudResponse iniciar(Long id, Long paseadorId) {
+        SolicitudServicio solicitud = buscarSolicitud(id);
+        if (!esPaseador(solicitud, paseadorId)) {
+            throw new AccesoDenegadoException("La solicitud no está dirigida al paseador autenticado");
+        }
+        if (solicitud.getEstado() != EstadoSolicitud.CONFIRMADO_DUENO) {
+            throw new TransicionInvalidaException("No se puede iniciar una solicitud en estado " + solicitud.getEstado());
+        }
+
+        // El paseo se habilita 15 minutos antes del turno. Las solicitudes anteriores al calendario
+        // no tienen fecha: esas se pueden iniciar en cualquier momento.
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        if (solicitud.getFechaHoraInicio() != null
+                && ahora.isBefore(solicitud.getFechaHoraInicio().minusMinutes(MINUTOS_ANTES_PARA_INICIAR))) {
+            throw new ReglaNegocioException("Todavía no podés iniciar el paseo: se habilita 15 minutos antes del turno");
+        }
+
+        solicitud.setEstado(EstadoSolicitud.EN_CURSO);
+        solicitud.setIniciadoEn(ahora);
+        solicitudRepository.save(solicitud);
+        return convertirResponse(solicitud);
+    }
+
+    public SolicitudResponse finalizar(Long id, Long paseadorId) {
+        SolicitudServicio solicitud = buscarSolicitud(id);
+        if (!esPaseador(solicitud, paseadorId)) {
+            throw new AccesoDenegadoException("La solicitud no está dirigida al paseador autenticado");
+        }
+        if (solicitud.getEstado() != EstadoSolicitud.EN_CURSO) {
+            throw new TransicionInvalidaException("No se puede finalizar una solicitud en estado " + solicitud.getEstado());
+        }
+
+        solicitud.setEstado(EstadoSolicitud.FINALIZADO);
+        solicitud.setFinalizadoEn(LocalDateTime.now(reloj));
+        solicitudRepository.save(solicitud);
+        return convertirResponse(solicitud);
     }
 
     public SolicitudResponse cancelar(Long id, Long usuarioId) {
@@ -183,7 +230,7 @@ public class SolicitudService {
 
         solicitud.setEstado(EstadoSolicitud.CANCELADO);
         solicitudRepository.save(solicitud);
-        return SolicitudResponse.desde(solicitud);
+        return convertirResponse(solicitud);
     }
 
     private void cargarDuracionYDireccion(SolicitudServicio solicitud, BigDecimal duracionHoras, String direccion) {
@@ -217,13 +264,18 @@ public class SolicitudService {
     }
 
     private boolean esPaseador(SolicitudServicio solicitud, Long usuarioId) {
-        return solicitud.getPaseador().getId().equals(usuarioId);
+        return solicitud.getPaseador() != null && solicitud.getPaseador().getId().equals(usuarioId);
+    }
+
+    private SolicitudResponse convertirResponse(SolicitudServicio solicitud) {
+        boolean calificada = calificacionRepository.existsBySolicitudId(solicitud.getId());
+        return SolicitudResponse.desde(solicitud, calificada);
     }
 
     private List<SolicitudResponse> convertir(List<SolicitudServicio> solicitudes) {
         List<SolicitudResponse> respuesta = new ArrayList<>();
         for (SolicitudServicio solicitud : solicitudes) {
-            respuesta.add(SolicitudResponse.desde(solicitud));
+            respuesta.add(convertirResponse(solicitud));
         }
         return respuesta;
     }

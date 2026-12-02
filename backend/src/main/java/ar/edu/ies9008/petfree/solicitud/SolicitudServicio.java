@@ -36,6 +36,12 @@ public class SolicitudServicio {
     @Column(name = "estado", nullable = false, length = 30)
     private EstadoSolicitud estado;
 
+    @Column(name = "iniciado_en")
+    private LocalDateTime iniciadoEn;
+
+    @Column(name = "finalizado_en")
+    private LocalDateTime finalizadoEn;
+
     @Column(name = "duracion_horas", precision = 3, scale = 1)
     private BigDecimal duracionHoras;
 
@@ -48,6 +54,8 @@ public class SolicitudServicio {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    
 
     public SolicitudServicio() {
     }
@@ -131,4 +139,19 @@ public class SolicitudServicio {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+    public LocalDateTime getIniciadoEn() {
+        return iniciadoEn;
+}
+
+    public void setIniciadoEn(LocalDateTime iniciadoEn) {
+        this.iniciadoEn = iniciadoEn;
+}
+
+    public LocalDateTime getFinalizadoEn() {
+        return finalizadoEn;
+}
+
+    public void setFinalizadoEn(LocalDateTime finalizadoEn) {
+        this.finalizadoEn = finalizadoEn;
+}
 }

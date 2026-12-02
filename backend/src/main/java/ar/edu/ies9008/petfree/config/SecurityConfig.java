@@ -35,6 +35,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/departamentos", "/api/departamentos/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/tipos-servicio", "/api/tipos-servicio/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/calificaciones/paseador/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(filtroJwt, UsernamePasswordAuthenticationFilter.class);
 
