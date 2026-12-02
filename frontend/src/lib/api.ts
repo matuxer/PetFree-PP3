@@ -1,6 +1,9 @@
 import { cerrarSesion, obtenerToken } from "./auth";
 import type {
   AuthResponse,
+  Calificacion,
+  CalificacionesPaseador,
+  CrearCalificacionRequest,
   CrearMascotaRequest,
   CrearSolicitudRequest,
   Departamento,
@@ -195,4 +198,17 @@ export function listarDiasDisponibles(paseadorId: number, mes: string, duracionH
 /** Horas de inicio libres ("09:00", "09:30", ...) de un paseador en una fecha. */
 export function listarHorariosLibres(paseadorId: number, fecha: string, duracionHoras: number): Promise<string[]> {
   return api.get<string[]>(`/paseadores/${paseadorId}/horarios-libres?fecha=${fecha}&duracion=${duracionHoras}`);
+}
+
+// ---------- Calificaciones ----------
+// Ojo: paseadorUsuarioId es el id del USUARIO paseador (Paseador.usuarioId), no el del perfil.
+
+/** El dueño califica (1 a 5) una solicitud finalizada. Solo una vez por solicitud. */
+export function calificarSolicitud(solicitudId: number, datos: CrearCalificacionRequest): Promise<Calificacion> {
+  return api.post<Calificacion>(`/calificaciones/solicitud/${solicitudId}`, datos);
+}
+
+/** Reseñas de un paseador, de la más nueva a la más vieja, con el promedio y la cantidad. */
+export function listarCalificaciones(paseadorUsuarioId: number): Promise<CalificacionesPaseador> {
+  return api.get<CalificacionesPaseador>(`/calificaciones/paseador/${paseadorUsuarioId}`);
 }

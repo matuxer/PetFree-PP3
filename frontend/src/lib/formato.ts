@@ -67,3 +67,10 @@ export function formatearTurno(fechaHoraIso: string): string {
     .replace(/,/g, "")
     .replace(/\./g, "");
 }
+
+// ---------- Calificaciones ----------
+
+/** 4.6 → "4,6"; 5 → "5". */
+export function formatearPromedio(promedio: number): string {
+  return new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 }).format(promedio);
+}

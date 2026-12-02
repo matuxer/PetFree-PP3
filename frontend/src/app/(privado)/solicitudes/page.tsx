@@ -22,6 +22,7 @@ import EstadoVacio from "@/components/EstadoVacio";
 import TarjetaSolicitud, { type Accion } from "@/components/TarjetaSolicitud";
 import Boton, { clasesBoton } from "@/components/Boton";
 import Modal from "@/components/Modal";
+import FormularioCalificacion from "@/components/FormularioCalificacion";
 import { useToast } from "@/components/ToastProvider";
 
 /** Acciones que van directo al backend (calificar abre un formulario aparte). */
@@ -50,6 +51,7 @@ export default function SolicitudesPage() {
   const [cargando, setCargando] = useState(true);
   const [idEnAccion, setIdEnAccion] = useState<number | null>(null);
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null);
+  const [aCalificar, setACalificar] = useState<Solicitud | null>(null);
   const { mostrarToast } = useToast();
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export default function SolicitudesPage() {
 
   function manejarAccion(solicitud: Solicitud, accion: Accion) {
     if (accion === "calificar") {
+      setACalificar(solicitud);
       return;
     }
     if (accion === "rechazar" || accion === "cancelar") {
@@ -86,6 +89,14 @@ export default function SolicitudesPage() {
     const { solicitud, accion } = confirmacion;
     setConfirmacion(null);
     ejecutarAccion(solicitud, accion);
+  }
+
+  function marcarCalificada() {
+    if (!aCalificar) return;
+    const id = aCalificar.id;
+    setACalificar(null);
+    setSolicitudes((actuales) => actuales?.map((s) => (s.id === id ? { ...s, calificada: true } : s)) ?? actuales);
+    mostrarToast("¡Gracias por tu calificación!");
   }
 
   async function ejecutarAccion(solicitud: Solicitud, accion: AccionDirecta) {
@@ -223,6 +234,17 @@ export default function SolicitudesPage() {
             {confirmacion?.accion === "rechazar" ? "Sí, rechazar" : "Sí, cancelar"}
           </Boton>
         </div>
+      </Modal>
+
+      <Modal abierto={aCalificar !== null} titulo="Calificar servicio" onCerrar={() => setACalificar(null)}>
+        {aCalificar && (
+          <FormularioCalificacion
+            key={aCalificar.id}
+            solicitud={aCalificar}
+            onCalificada={marcarCalificada}
+            onCancelar={() => setACalificar(null)}
+          />
+        )}
       </Modal>
     </div>
   );

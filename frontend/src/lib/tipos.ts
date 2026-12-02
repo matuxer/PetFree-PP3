@@ -41,6 +41,9 @@ export interface Paseador {
   experienciaAnios: number;
   descripcion: string | null;
   disponible: boolean;
+  /** Promedio de 1 a 5 (0 si todavía no tiene reseñas). */
+  promedioCalificaciones: number;
+  cantidadCalificaciones: number;
 }
 
 export interface Mascota {
@@ -169,4 +172,31 @@ export interface CrearSolicitudRequest {
   direccion?: string;
   /** Hora local de Mendoza, SIN zona y sin "Z": "2026-12-03T10:00". */
   fechaHoraInicio: string;
+}
+
+// ---------- Calificaciones ----------
+
+export interface Calificacion {
+  id: number;
+  solicitudId: number;
+  duenoId: number;
+  duenoNombre: string;
+  paseadorId: number;
+  paseadorNombre: string;
+  puntaje: number;
+  comentario: string | null;
+  createdAt: string;
+}
+
+/** Reseñas de un paseador con su promedio. */
+export interface CalificacionesPaseador {
+  paseadorId: number;
+  promedio: number;
+  cantidad: number;
+  calificaciones: Calificacion[];
+}
+
+export interface CrearCalificacionRequest {
+  puntaje: number;
+  comentario?: string;
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useUsuarioActual } from "@/hooks/useUsuarioActual";
 import type { Paseador } from "@/lib/tipos";
+import { formatearPromedio } from "@/lib/formato";
+import Estrellas from "./Estrellas";
 import Iniciales from "./Iniciales";
 import { clasesBoton } from "@/components/Boton";
 import Tarjeta from "@/components/Tarjeta";
@@ -41,6 +43,17 @@ export default function FichaPaseador({ paseador }: Props) {
             ? "1 año de experiencia"
             : `${paseador.experienciaAnios} años de experiencia`}
           </p>
+          {paseador.cantidadCalificaciones > 0 ? (
+            <p className="flex items-center gap-1.5 text-sm text-zinc-700">
+              <Estrellas valor={paseador.promedioCalificaciones} />
+              <span>
+                {formatearPromedio(paseador.promedioCalificaciones)} ({paseador.cantidadCalificaciones}{" "}
+                {paseador.cantidadCalificaciones === 1 ? "reseña" : "reseñas"})
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-zinc-400">Sin reseñas todavía</p>
+          )}
         </div>
       </div>
       
