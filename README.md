@@ -52,6 +52,23 @@ Al registrarse, cada usuario recibe un mail para verificar su cuenta (no puede i
 - **En un servidor real** se pone un SMTP de verdad (por ejemplo Brevo, que tiene plan gratuito): `MAIL_HOST`, `MAIL_PORT` (587), `MAIL_USERNAME` y `MAIL_PASSWORD` del proveedor, `MAIL_SMTP_AUTH=true` y `MAIL_SMTP_STARTTLS=true`, y `FRONTEND_URL` con la URL pública del frontend. Las credenciales van **solo** en `.env`, que nunca se commitea.
 - Si el servidor de mail no responde, la aplicación sigue funcionando: el envío es asíncrono, espera como máximo 5 segundos y el error queda en `docker compose logs backend`.
 
+## Preparar la demo
+
+1. Registrar un **paseador** y un **dueño** desde `/registro` y verificar los dos mails en Mailpit ([http://localhost:8025](http://localhost:8025)).
+2. Con el paseador, cargar horarios en **Mi disponibilidad** (por ejemplo, lunes a sábado de 08:00 a 20:00).
+3. Con el dueño, cargar una mascota y pedir un turno desde la ficha del paseador.
+4. Aceptar (paseador) y confirmar (dueño).
+5. **Iniciar el paseo:** se habilita 15 minutos antes del turno. Para no esperar en la demo, mover el turno a "ahora" (cambiar `<id>` por el de la solicitud):
+
+   ```bash
+   docker compose exec db psql -U petuser -d petfree -c \
+     "UPDATE solicitudes_servicio SET fecha_hora_inicio = date_trunc('minute', now() AT TIME ZONE 'America/Argentina/Mendoza') WHERE id = <id>"
+   ```
+
+6. Finalizar (paseador) y calificar (dueño). El promedio aparece en el listado de paseadores y la reseña en su perfil.
+
+Cada paso manda un mail a la otra parte: se ven todos en Mailpit.
+
 ## Comandos que vas a usar seguido
 
 | Comando | Qué hace |
