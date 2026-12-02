@@ -54,6 +54,8 @@ Al registrarse, cada usuario recibe un mail para verificar su cuenta (no puede i
 
 ## Preparar la demo
 
+**Atajo:** con la base vacía, `bash scripts/cargar-datos-demo.sh` carga 5 paseadores con horarios, 5 dueños con mascotas, solicitudes en distintos estados y reseñas. La contraseña de todos es `petfree123`. Si preferís armarlo a mano:
+
 1. Registrar un **paseador** y un **dueño** desde `/registro` y verificar los dos mails en Mailpit ([http://localhost:8025](http://localhost:8025)).
 2. Con el paseador, cargar horarios en **Mi disponibilidad** (por ejemplo, lunes a sábado de 08:00 a 20:00).
 3. Con el dueño, cargar una mascota y pedir un turno desde la ficha del paseador.
