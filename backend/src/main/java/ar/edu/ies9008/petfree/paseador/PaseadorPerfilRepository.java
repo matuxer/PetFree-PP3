@@ -16,4 +16,6 @@ public interface PaseadorPerfilRepository extends JpaRepository<PaseadorPerfil, 
     List<PaseadorPerfil> buscarDisponiblesPorDepartamento(Long departamentoId);
 
     boolean existsByUsuarioId(Long usuarioId);
+
+    boolean existsByUsuarioIdAndDisponibleTrue(Long usuarioId);
 }

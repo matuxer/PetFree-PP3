@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public record CrearSolicitudRequest(
 
@@ -21,6 +22,11 @@ public record CrearSolicitudRequest(
         BigDecimal duracionHoras,
 
         @Size(max = 200, message = "La dirección no puede superar los 200 caracteres")
-        String direccion
+        String direccion,
+
+        // Hora local de Mendoza, sin zona: "2026-12-03T10:00". Que sea futura se controla en el
+        // service con el reloj de Mendoza (@Future usaría el reloj del servidor, que está en UTC).
+        @NotNull(message = "La fecha y hora del turno son obligatorias")
+        LocalDateTime fechaHoraInicio
 ) {
 }

@@ -17,6 +17,7 @@ public record SolicitudResponse(
         EstadoSolicitud estado,
         BigDecimal duracionHoras,
         String direccion,
+        LocalDateTime fechaHoraInicio,
         LocalDateTime createdAt
 ) {
 
@@ -35,6 +36,7 @@ public record SolicitudResponse(
                 solicitud.getEstado(),
                 solicitud.getDuracionHoras(),
                 solicitud.getDireccion(),
+                solicitud.getFechaHoraInicio(),
                 solicitud.getCreatedAt()
         );
     }

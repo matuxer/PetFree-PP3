@@ -116,7 +116,44 @@ export interface Solicitud {
   estado: EstadoSolicitud;
   duracionHoras: number | null;
   direccion: string | null;
+  /** Hora local sin zona ("2026-12-03T10:00:00"). Es null en las solicitudes anteriores al calendario. */
+  fechaHoraInicio: string | null;
   createdAt: string;
+}
+
+export type TipoBloqueo = "DOMINGO" | "FERIADO" | "OCUPADO";
+
+/** Día en el que no se puede pedir turno, con el motivo. */
+export interface DiaBloqueado {
+  fecha: string;
+  tipo: TipoBloqueo;
+  motivo: string;
+}
+
+/** Un mes del calendario del dueño. */
+export interface DiasDisponibles {
+  /** Primer día en que se puede reservar (hoy), "AAAA-MM-DD". */
+  reservaDesde: string;
+  /** Último día en que se puede reservar (hoy + 60 días). */
+  reservaHasta: string;
+  /** Días del mes con al menos un horario libre. */
+  disponibles: string[];
+  /** Domingos, feriados y días en que el paseador ya tiene una solicitud (solo dentro de la ventana de reserva). */
+  bloqueados: DiaBloqueado[];
+}
+
+/** Franja semanal que se repite: "lunes de 09:00 a 13:00". diaSemana: 1 = lunes ... 7 = domingo. */
+export interface FranjaHoraria {
+  id: number;
+  diaSemana: number;
+  horaDesde: string;
+  horaHasta: string;
+}
+
+export interface FranjaRequest {
+  diaSemana: number;
+  horaDesde: string;
+  horaHasta: string;
 }
 
 export interface CrearSolicitudRequest {
@@ -125,4 +162,6 @@ export interface CrearSolicitudRequest {
   tipoServicioId: number;
   duracionHoras?: number;
   direccion?: string;
+  /** Hora local de Mendoza, SIN zona y sin "Z": "2026-12-03T10:00". */
+  fechaHoraInicio: string;
 }

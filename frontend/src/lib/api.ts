@@ -4,7 +4,10 @@ import type {
   CrearMascotaRequest,
   CrearSolicitudRequest,
   Departamento,
+  DiasDisponibles,
   ErrorResponse,
+  FranjaHoraria,
+  FranjaRequest,
   LoginRequest,
   Mascota,
   Paseador,
@@ -161,4 +164,27 @@ export function confirmarSolicitud(id: number): Promise<Solicitud> {
 
 export function cancelarSolicitud(id: number): Promise<Solicitud> {
   return api.post<Solicitud>(`/solicitudes/${id}/cancelar`);
+}
+
+// ---------- Disponibilidad (calendario) ----------
+// Ojo: paseadorId es el id del USUARIO paseador (Paseador.usuarioId), no el del perfil.
+
+/** Franjas semanales de un paseador, ordenadas por día y hora. */
+export function obtenerDisponibilidad(paseadorId: number): Promise<FranjaHoraria[]> {
+  return api.get<FranjaHoraria[]>(`/paseadores/${paseadorId}/disponibilidad`);
+}
+
+/** Reemplaza TODAS las franjas del paseador autenticado por la lista recibida. */
+export function guardarMiDisponibilidad(franjas: FranjaRequest[]): Promise<FranjaHoraria[]> {
+  return api.put<FranjaHoraria[]>("/paseadores/me/disponibilidad", { franjas });
+}
+
+/** Un mes del calendario: días con horarios libres, días bloqueados (con motivo) y hasta cuándo se puede reservar. */
+export function listarDiasDisponibles(paseadorId: number, mes: string, duracionHoras: number): Promise<DiasDisponibles> {
+  return api.get<DiasDisponibles>(`/paseadores/${paseadorId}/dias-disponibles?mes=${mes}&duracion=${duracionHoras}`);
+}
+
+/** Horas de inicio libres ("09:00", "09:30", ...) de un paseador en una fecha. */
+export function listarHorariosLibres(paseadorId: number, fecha: string, duracionHoras: number): Promise<string[]> {
+  return api.get<string[]>(`/paseadores/${paseadorId}/horarios-libres?fecha=${fecha}&duracion=${duracionHoras}`);
 }

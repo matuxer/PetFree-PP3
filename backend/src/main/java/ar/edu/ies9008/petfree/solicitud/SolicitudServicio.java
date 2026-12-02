@@ -42,6 +42,10 @@ public class SolicitudServicio {
     @Column(name = "direccion", length = 200)
     private String direccion;
 
+    // Nullable: las solicitudes anteriores al calendario no tienen fecha.
+    @Column(name = "fecha_hora_inicio")
+    private LocalDateTime fechaHoraInicio;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -110,6 +114,14 @@ public class SolicitudServicio {
 
     public void setDireccion(String direccion) {
         this.direccion = direccion;
+    }
+
+    public LocalDateTime getFechaHoraInicio() {
+        return fechaHoraInicio;
+    }
+
+    public void setFechaHoraInicio(LocalDateTime fechaHoraInicio) {
+        this.fechaHoraInicio = fechaHoraInicio;
     }
 
     public LocalDateTime getCreatedAt() {
