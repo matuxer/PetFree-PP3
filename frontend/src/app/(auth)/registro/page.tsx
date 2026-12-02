@@ -9,6 +9,9 @@ import { estilos } from "@/lib/estilos";
 import type { Departamento, RolRegistro } from "@/lib/tipos";
 import EstadoCarga from "@/components/EstadoCarga";
 import EstadoError from "@/components/EstadoError";
+import Boton from "@/components/Boton";
+import Campo from "@/components/Campo";
+import Tarjeta from "@/components/Tarjeta";
 
 const OPCIONES_ROL: { valor: RolRegistro; titulo: string; detalle: string }[] = [
   { valor: "DUENO", titulo: "Dueño", detalle: "Busco quien pasee a mi mascota" },
@@ -96,7 +99,7 @@ export default function RegistroPage() {
   }
 
   return (
-    <div className={`${estilos.tarjeta} space-y-6 p-6 sm:p-8`}>
+    <Tarjeta className="space-y-6 p-6 sm:p-8">
       <div>
         <h2 className="text-lg font-semibold text-zinc-900">Crear cuenta</h2>
         <p className="mt-1 text-sm text-zinc-500">Completá tus datos para empezar.</p>
@@ -111,9 +114,9 @@ export default function RegistroPage() {
             {OPCIONES_ROL.map((opcion) => (
               <label
                 key={opcion.valor}
-                className={`cursor-pointer rounded-lg border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-600/30 ${
+                className={`cursor-pointer rounded-lg border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-marca-600/30 ${
                   rol === opcion.valor
-                    ? "border-teal-600 bg-teal-50 text-teal-900"
+                    ? "border-marca-600 bg-marca-50 text-marca-900"
                     : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
                 }`}
               >
@@ -132,10 +135,7 @@ export default function RegistroPage() {
         </fieldset>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="nombre" className={estilos.etiqueta}>
-              Nombre
-            </label>
+          <Campo id="nombre" etiqueta="Nombre">
             <input
               id="nombre"
               type="text"
@@ -146,11 +146,8 @@ export default function RegistroPage() {
               onChange={(e) => setNombre(e.target.value)}
               className={estilos.campo}
             />
-          </div>
-          <div>
-            <label htmlFor="apellido" className={estilos.etiqueta}>
-              Apellido
-            </label>
+          </Campo>
+          <Campo id="apellido" etiqueta="Apellido">
             <input
               id="apellido"
               type="text"
@@ -161,13 +158,10 @@ export default function RegistroPage() {
               onChange={(e) => setApellido(e.target.value)}
               className={estilos.campo}
             />
-          </div>
+          </Campo>
         </div>
 
-        <div>
-          <label htmlFor="email" className={estilos.etiqueta}>
-            Email
-          </label>
+        <Campo id="email" etiqueta="Email">
           <input
             id="email"
             type="email"
@@ -179,12 +173,9 @@ export default function RegistroPage() {
             placeholder="nombre@ejemplo.com"
             className={estilos.campo}
           />
-        </div>
+        </Campo>
 
-        <div>
-          <label htmlFor="password" className={estilos.etiqueta}>
-            Contraseña
-          </label>
+        <Campo id="password" etiqueta="Contraseña" ayuda="Entre 8 y 72 caracteres.">
           <input
             id="password"
             type="password"
@@ -196,14 +187,10 @@ export default function RegistroPage() {
             onChange={(e) => setPassword(e.target.value)}
             className={estilos.campo}
           />
-          <p className={estilos.ayuda}>Entre 8 y 72 caracteres.</p>
-        </div>
+        </Campo>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="telefono" className={estilos.etiqueta}>
-              Teléfono <span className="font-normal text-zinc-400">(opcional)</span>
-            </label>
+          <Campo id="telefono" etiqueta="Teléfono" opcional>
             <input
               id="telefono"
               type="tel"
@@ -213,11 +200,8 @@ export default function RegistroPage() {
               placeholder="+54 261 555-1234"
               className={estilos.campo}
             />
-          </div>
-          <div>
-            <label htmlFor="departamento" className={estilos.etiqueta}>
-              Departamento donde vivís
-            </label>
+          </Campo>
+          <Campo id="departamento" etiqueta="Departamento donde vivís">
             <select
               id="departamento"
               required
@@ -231,7 +215,7 @@ export default function RegistroPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </Campo>
         </div>
 
         {rol === "PASEADOR" && (
@@ -239,10 +223,7 @@ export default function RegistroPage() {
             <p className="text-sm font-semibold text-zinc-900">Datos de paseador</p>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="departamentoOperativo" className={estilos.etiqueta}>
-                  Zona de trabajo
-                </label>
+              <Campo id="departamentoOperativo" etiqueta="Zona de trabajo">
                 <select
                   id="departamentoOperativo"
                   required
@@ -256,12 +237,9 @@ export default function RegistroPage() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </Campo>
 
-              <div>
-                <label htmlFor="experiencia" className={estilos.etiqueta}>
-                  Años de experiencia
-                </label>
+              <Campo id="experiencia" etiqueta="Años de experiencia">
                 <input
                   id="experiencia"
                   type="number"
@@ -271,13 +249,10 @@ export default function RegistroPage() {
                   placeholder="0"
                   className={estilos.campo}
                 />
-              </div>
+              </Campo>
             </div>
 
-            <div>
-              <label htmlFor="descripcion" className={estilos.etiqueta}>
-                Descripción <span className="font-normal text-zinc-400">(opcional)</span>
-              </label>
+            <Campo id="descripcion" etiqueta="Descripción" opcional>
               <textarea
                 id="descripcion"
                 maxLength={500}
@@ -287,13 +262,13 @@ export default function RegistroPage() {
                 placeholder="Contá qué mascotas paseás y en qué horarios."
                 className={estilos.campo}
               />
-            </div>
+            </Campo>
           </div>
         )}
 
-        <button type="submit" disabled={enviando} className={`${estilos.botonPrimario} w-full`}>
+        <Boton type="submit" disabled={enviando} className="w-full">
           {enviando ? "Creando cuenta..." : "Crear cuenta"}
-        </button>
+        </Boton>
       </form>
 
       <p className="border-t border-zinc-100 pt-5 text-center text-sm text-zinc-500">
@@ -302,6 +277,6 @@ export default function RegistroPage() {
           Iniciá sesión
         </Link>
       </p>
-    </div>
+    </Tarjeta>
   );
-}
+};

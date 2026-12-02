@@ -1,4 +1,3 @@
-import { estilos } from "@/lib/estilos";
 import { formatearDuracion, formatearFecha } from "@/lib/formato";
 import type { Rol, Solicitud } from "@/lib/tipos";
 import EstadoSolicitudBadge from "./EstadoSolicitudBadge";
