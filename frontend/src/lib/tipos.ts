@@ -118,7 +118,12 @@ export interface Solicitud {
   direccion: string | null;
   /** Hora local sin zona ("2026-12-03T10:00:00"). Es null en las solicitudes anteriores al calendario. */
   fechaHoraInicio: string | null;
+  /** Momento real en que el paseador inició y finalizó el paseo (hora local sin zona). */
+  iniciadoEn: string | null;
+  finalizadoEn: string | null;
   createdAt: string;
+  /** true si el dueño ya calificó este servicio. */
+  calificada: boolean;
 }
 
 export type TipoBloqueo = "DOMINGO" | "FERIADO" | "OCUPADO";

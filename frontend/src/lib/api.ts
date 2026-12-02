@@ -166,6 +166,14 @@ export function cancelarSolicitud(id: number): Promise<Solicitud> {
   return api.post<Solicitud>(`/solicitudes/${id}/cancelar`);
 }
 
+export function iniciarSolicitud(id: number): Promise<Solicitud> {
+  return api.post<Solicitud>(`/solicitudes/${id}/iniciar`);
+}
+
+export function finalizarSolicitud(id: number): Promise<Solicitud> {
+  return api.post<Solicitud>(`/solicitudes/${id}/finalizar`);
+}
+
 // ---------- Disponibilidad (calendario) ----------
 // Ojo: paseadorId es el id del USUARIO paseador (Paseador.usuarioId), no el del perfil.
 

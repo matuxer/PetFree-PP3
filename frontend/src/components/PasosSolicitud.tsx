@@ -1,6 +1,6 @@
 import type { EstadoSolicitud } from "@/lib/tipos";
 
-const PASOS = ["Solicitada", "Aceptada", "Confirmada"];
+const PASOS = ["Solicitada", "Aceptada", "Confirmada", "En curso", "Finalizada"];
 
 function pasosCompletos(estado: EstadoSolicitud): number {
   switch (estado) {
@@ -8,9 +8,13 @@ function pasosCompletos(estado: EstadoSolicitud): number {
       return 1;
     case "ACEPTADO_PASEADOR":
       return 2;
-    default:
-      // CONFIRMADO_DUENO, EN_CURSO y FINALIZADO ya superaron los tres pasos de la validación mutua.
+    case "CONFIRMADO_DUENO":
       return 3;
+    case "EN_CURSO":
+      return 4;
+    default:
+      // FINALIZADO: recorrió el ciclo completo.
+      return 5;
   }
 }
 
@@ -18,14 +22,17 @@ interface Props {
   estado: EstadoSolicitud;
 }
 
-/** Avance de la doble confirmación (RN2): el dueño solicita, el paseador acepta, el dueño confirma. */
+/**
+ * Avance de la solicitud: doble confirmación (RN2: el dueño solicita, el paseador acepta, el dueño
+ * confirma) y después el paseo en sí (el paseador lo inicia y lo finaliza).
+ */
 export default function PasosSolicitud({ estado }: Props) {
   if (estado === "CANCELADO") return null;
 
   const completos = pasosCompletos(estado);
 
   return (
-    <ol className="grid grid-cols-3 gap-1.5">
+    <ol className="grid grid-cols-5 gap-1.5">
       {PASOS.map((paso, i) => {
         const hecho = i < completos;
         return (

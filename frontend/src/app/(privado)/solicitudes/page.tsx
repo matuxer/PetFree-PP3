@@ -8,6 +8,8 @@ import {
   aceptarSolicitud,
   cancelarSolicitud,
   confirmarSolicitud,
+  finalizarSolicitud,
+  iniciarSolicitud,
   listarMisSolicitudes,
   listarSolicitudesRecibidas,
   rechazarSolicitud,
@@ -17,23 +19,26 @@ import EncabezadoPagina from "@/components/EncabezadoPagina";
 import EstadoCarga from "@/components/EstadoCarga";
 import EstadoError from "@/components/EstadoError";
 import EstadoVacio from "@/components/EstadoVacio";
-import TarjetaSolicitud from "@/components/TarjetaSolicitud";
+import TarjetaSolicitud, { type Accion } from "@/components/TarjetaSolicitud";
 import Boton, { clasesBoton } from "@/components/Boton";
 import Modal from "@/components/Modal";
 import { useToast } from "@/components/ToastProvider";
 
-type Accion = "aceptar" | "rechazar" | "confirmar" | "cancelar";
+/** Acciones que van directo al backend (calificar abre un formulario aparte). */
+type AccionDirecta = Exclude<Accion, "calificar">;
 
 interface Confirmacion {
   solicitud: Solicitud;
   accion: "rechazar" | "cancelar";
 }
 
-const MENSAJE_EXITO: Record<Accion, string> = {
+const MENSAJE_EXITO: Record<AccionDirecta, string> = {
   aceptar: "Solicitud aceptada",
   rechazar: "Solicitud rechazada",
   confirmar: "Solicitud confirmada",
   cancelar: "Solicitud cancelada",
+  iniciar: "Paseo iniciado",
+  finalizar: "Paseo finalizado",
 };
 
 export default function SolicitudesPage() {
@@ -66,12 +71,15 @@ export default function SolicitudesPage() {
   }, [esPaseador]);
 
   function manejarAccion(solicitud: Solicitud, accion: Accion) {
+    if (accion === "calificar") {
+      return;
+    }
     if (accion === "rechazar" || accion === "cancelar") {
       setConfirmacion({ solicitud, accion });
       return;
     }
     ejecutarAccion(solicitud, accion);
-}
+  }
 
   function confirmarAccion() {
     if (!confirmacion) return;
@@ -80,7 +88,7 @@ export default function SolicitudesPage() {
     ejecutarAccion(solicitud, accion);
   }
 
-  async function ejecutarAccion(solicitud: Solicitud, accion: Accion) {
+  async function ejecutarAccion(solicitud: Solicitud, accion: AccionDirecta) {
     setError(null);
     setIdEnAccion(solicitud.id);
     try {
@@ -97,6 +105,12 @@ export default function SolicitudesPage() {
           break;
         case "cancelar":
           actualizada = await cancelarSolicitud(solicitud.id);
+          break;
+        case "iniciar":
+          actualizada = await iniciarSolicitud(solicitud.id);
+          break;
+        case "finalizar":
+          actualizada = await finalizarSolicitud(solicitud.id);
           break;
       }
       setSolicitudes((actuales) => actuales?.map((s) => (s.id === actualizada.id ? actualizada : s)) ?? actuales);
